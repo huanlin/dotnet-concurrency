@@ -305,7 +305,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     <div>
     <div class="quarto-title-meta-heading">更新日期</div>
     <div class="quarto-title-meta-contents">
-      <p class="date-modified">2026-09-11</p>
+      <p class="date-modified">2026-11-01</p>
     </div>
   </div>
     
@@ -581,7 +581,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <blockquote class="blockquote">
 <p><strong>Note</strong></p>
 <p>在以下範例中，你會先看見 <code>async</code>、<code>await</code> 和 <code>Task</code> 這些陌生的關鍵字。先別擔心，也不用急著弄懂每個細節。這一輪請先專注觀察：等待期間，執行緒（廚師）是不是真的被釋放了。也先記住一點：<code>async/await</code> 擅長的是在「等待 I/O」時不阻塞執行緒，而不是把 CPU 工作自動變快。</p>
-<p>另外，呼叫 <code>async</code> 方法時，方法本體會先在<strong>目前</strong>執行緒上一路跑到第一個尚未完成的 <code>await</code>。所以它不等於「一呼叫就自動開新執行緒」；真正的重點是遇到等待時，先把執行緒還回去，等之後再接著執行。</p>
+<p>另外，呼叫 <code>async</code> 方法時，方法本體會先在<strong>目前</strong>執行緒上一路跑到第一個尚未完成的 <code>await</code>。所以它不等於「一呼叫就自動開新執行緒」；遇到尚未完成的作業而需要 <code>await</code> 時，方法會暫停並將控制權交還給呼叫端，之後再恢復執行剩餘步驟。</p>
 </blockquote>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode numberSource csharp number-lines code-with-copy"><code class="sourceCode cs"><span id="cb6-1"><a href="#cb6-1" aria-label="1"></a><span class="co">// 模式三：超級高效的智慧廚師 (Asynchronous Programming)</span></span>
 <span id="cb6-2"><a href="#cb6-2" aria-label="2"></a><span class="co">// 負責展示使用 async/await 釋放執行緒，達成非阻塞的等待</span></span>
@@ -668,7 +668,11 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <p><strong>關鍵概念：</strong> 回呼地獄（callback hell）</p>
 <p>故事還沒結束。在 C# 的 <code>async/await</code> 語法出現之前，要實現這種高效的非同步模式其實非常困難。那就像要求我們的超級廚師隨身攜帶一本極其複雜的筆記本，上面寫滿各種「if … then …」的指令：</p>
 <blockquote class="blockquote">
-<p>「如果電話響了，就記錄下訂單資訊，然後去看筆記本的第 5 頁。」 「如果烤箱響了，就放下電話，去取出披薩，然後去看筆記本的第 8 頁。」 「如果送餐員回來了，就……」</p>
+<ul>
+<li>「如果電話響了，就記錄下訂單資訊，然後去看筆記本的第 5 頁。」</li>
+<li>「如果烤箱響了，就放下電話，去取出披薩，然後去看筆記本的第 8 頁。」</li>
+<li>「如果送餐員回來了，就……」</li>
+</ul>
 </blockquote>
 <p>這種基於回呼（callback）的程式碼，邏輯流程會被分割得支離破碎，形成所謂的「<strong>回呼地獄（callback hell）</strong>」，導致程式碼難以閱讀、除錯和維護。</p>
 <div class="quarto-figure quarto-figure-center">
@@ -709,7 +713,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <ul>
 <li><strong><code>Task</code> 的比喻</strong>：當廚師執行一個非同步操作時（如 <code>BakeAsync()</code>），他不會立刻得到一個披薩，而是會得到一張「<strong>訂單收據</strong>」。這張收據就是 <code>Task</code> 物件，它代表一個「未來會完成的工作」（正式的術語叫做 <strong>future</strong> 或 <strong>promise</strong>）。</li>
 <li><strong><code>Task&lt;T&gt;</code> 的比喻</strong>：如果這個工作完成後會返回一個結果（例如一個烤好的披薩），那麼廚師得到的就是一張可以<strong>兌換披薩的收據</strong>，這就是 <code>Task&lt;Pizza&gt;</code>。</li>
-<li><strong><code>await</code> 的作用</strong>：<code>await</code> 的核心作用，就是非阻塞地等待這張「收據」被兌現。你可以把它想像成廚師把收據交給系統，然後轉身去做別的事。系統的「魔法」在於，當訂單完成時，它會輕拍廚師的肩膀，提醒他回到原本離開的地方繼續工作。如果等待的是一張 <code>Task&lt;Pizza&gt;</code> 收據，那麼 <code>await</code> 的過程，就是最終從收據中「拆開」並取出那個熱騰騰的 <code>Pizza</code>。</li>
+<li><strong><code>await</code> 的作用</strong>：<code>await</code> 的核心作用，就是非阻塞地等待這張「收據」被兌現。你可以把它想像成廚師把收據交給系統，然後轉身去做別的事。系統的「魔法」在於，當訂單完成時，它會輕拍廚師的肩膀，提醒他回到原本離開的地方繼續工作。如果等待的是一張 <code>Task&lt;Pizza&gt;</code> 收據，那麼 <code>await</code> 的過程，就是在訂單完成後，用收據兌領那個熱騰騰的 <code>Pizza</code>。</li>
 </ul>
 <div class="quarto-figure quarto-figure-center">
 <figure class="figure">

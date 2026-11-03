@@ -295,7 +295,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     <div>
     <div class="quarto-title-meta-heading">更新日期</div>
     <div class="quarto-title-meta-contents">
-      <p class="date-modified">2026-09-11</p>
+      <p class="date-modified">2026-11-02</p>
     </div>
   </div>
     
@@ -410,7 +410,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="常見死結預防策略" class="level3">
 <h3 class="anchored" data-anchor-id="常見死結預防策略">常見死結預防策略</h3>
-<p>死結通常不是發生在「同一把鎖」上，而是發生在「多把鎖彼此交互等待」的情境。在實務上，可以先記住下面幾個常見策略（其中提到的 .NET 類別會在稍後介紹）：</p>
+<p>在這個例子中，死結是因為<strong>兩條執行緒各持有一把鎖，又等待對方釋放另一把鎖</strong>。實務上，可以先記住下面幾個常見策略（其中提到的 .NET 類別會在稍後介紹）：</p>
 <ol type="1">
 <li><strong>固定鎖的取得順序</strong>：當需要同時鎖定多個資源時，所有執行緒都必須遵守相同的鎖定順序。例如在銀行轉帳情境中，可以規定「永遠先鎖定帳戶號碼較小的帳戶，再鎖定號碼較大的」。這樣一來，無論是從 X 轉帳到 Y 或從 Y 轉帳到 X，所有執行緒都會先嘗試鎖定同一個帳戶。固定順序之所以有效，是因為它從根本上消除了「循環等待」的可能性：若所有人都先取 X 再取 Y，就不可能出現 Thread A 持有 Y 等待 X、Thread B 持有 X 等待 Y 的僵局。</li>
 <li><strong>縮小關鍵區段（critical section）</strong>：只保護必要的共享資料，即「上鎖」時，不要把 I/O、長時間運算或等待操作放進鎖內。</li>
@@ -775,24 +775,23 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb14-31"><a href="#cb14-31" aria-label="31"></a><span class="op">}</span></span>
 <span id="cb14-32"><a href="#cb14-32" aria-label="32"></a><span class="kw">catch</span> <span class="op">(</span>AbandonedMutexException<span class="op">)</span></span>
 <span id="cb14-33"><a href="#cb14-33" aria-label="33"></a><span class="op">{</span></span>
-<span id="cb14-34"><a href="#cb14-34" aria-label="34"></a>    <span class="co">// 防禦性處理：如果上一個持有此 Mutex 的執行緒異常結束，</span></span>
-<span id="cb14-35"><a href="#cb14-35" aria-label="35"></a>    <span class="co">// 而此時仍有其他等待者或既有 handle 讓該具名 Mutex 物件持續存在，</span></span>
-<span id="cb14-36"><a href="#cb14-36" aria-label="36"></a>    <span class="co">// 下一個成功 WaitOne 的等待者就可能收到 AbandonedMutexException。</span></span>
-<span id="cb14-37"><a href="#cb14-37" aria-label="37"></a>    <span class="co">// 收到這個例外代表目前這個執行個體已取得 Mutex，</span></span>
-<span id="cb14-38"><a href="#cb14-38" aria-label="38"></a>    <span class="co">// 但不代表被保護的共享狀態一定安全或一致。</span></span>
-<span id="cb14-39"><a href="#cb14-39" aria-label="39"></a>    Console<span class="op">.</span><span class="fu">WriteLine</span><span class="op">(</span><span class="st">"偵測到上一次應用程式未正常關閉 (Mutex 被遺棄)。"</span><span class="op">);</span></span>
-<span id="cb14-40"><a href="#cb14-40" aria-label="40"></a></span>
-<span id="cb14-41"><a href="#cb14-41" aria-label="41"></a>    <span class="co">// ... 在這裡可以執行狀態驗證或修復邏輯 ...</span></span>
-<span id="cb14-42"><a href="#cb14-42" aria-label="42"></a>    <span class="kw">try</span></span>
-<span id="cb14-43"><a href="#cb14-43" aria-label="43"></a>    <span class="op">{</span></span>
-<span id="cb14-44"><a href="#cb14-44" aria-label="44"></a>        Console<span class="op">.</span><span class="fu">WriteLine</span><span class="op">(</span><span class="st">"應用程式啟動成功，按 Enter 鍵離開..."</span><span class="op">);</span></span>
-<span id="cb14-45"><a href="#cb14-45" aria-label="45"></a>        Console<span class="op">.</span><span class="fu">ReadLine</span><span class="op">();</span></span>
-<span id="cb14-46"><a href="#cb14-46" aria-label="46"></a>    <span class="op">}</span></span>
-<span id="cb14-47"><a href="#cb14-47" aria-label="47"></a>    <span class="kw">finally</span></span>
-<span id="cb14-48"><a href="#cb14-48" aria-label="48"></a>    <span class="op">{</span></span>
-<span id="cb14-49"><a href="#cb14-49" aria-label="49"></a>        mutex<span class="op">.</span><span class="fu">ReleaseMutex</span><span class="op">();</span></span>
-<span id="cb14-50"><a href="#cb14-50" aria-label="50"></a>    <span class="op">}</span></span>
-<span id="cb14-51"><a href="#cb14-51" aria-label="51"></a><span class="op">}</span></span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb14-34"><a href="#cb14-34" aria-label="34"></a>    <span class="co">// 若前一個持有者未釋放 Mutex 就結束，而 Mutex 仍存活，</span></span>
+<span id="cb14-35"><a href="#cb14-35" aria-label="35"></a>    <span class="co">// 下一條取得它的執行緒會由 WaitOne 收到</span></span>
+<span id="cb14-36"><a href="#cb14-36" aria-label="36"></a>    <span class="co">// AbandonedMutexException。該執行緒此時已擁有 Mutex，</span></span>
+<span id="cb14-37"><a href="#cb14-37" aria-label="37"></a>    <span class="co">// 但被保護的共享狀態不一定一致。</span></span>
+<span id="cb14-38"><a href="#cb14-38" aria-label="38"></a>    Console<span class="op">.</span><span class="fu">WriteLine</span><span class="op">(</span><span class="st">"偵測到上一次應用程式未正常關閉 (Mutex 被遺棄)。"</span><span class="op">);</span></span>
+<span id="cb14-39"><a href="#cb14-39" aria-label="39"></a></span>
+<span id="cb14-40"><a href="#cb14-40" aria-label="40"></a>    <span class="co">// ... 在這裡可以執行狀態驗證或修復邏輯 ...</span></span>
+<span id="cb14-41"><a href="#cb14-41" aria-label="41"></a>    <span class="kw">try</span></span>
+<span id="cb14-42"><a href="#cb14-42" aria-label="42"></a>    <span class="op">{</span></span>
+<span id="cb14-43"><a href="#cb14-43" aria-label="43"></a>        Console<span class="op">.</span><span class="fu">WriteLine</span><span class="op">(</span><span class="st">"應用程式啟動成功，按 Enter 鍵離開..."</span><span class="op">);</span></span>
+<span id="cb14-44"><a href="#cb14-44" aria-label="44"></a>        Console<span class="op">.</span><span class="fu">ReadLine</span><span class="op">();</span></span>
+<span id="cb14-45"><a href="#cb14-45" aria-label="45"></a>    <span class="op">}</span></span>
+<span id="cb14-46"><a href="#cb14-46" aria-label="46"></a>    <span class="kw">finally</span></span>
+<span id="cb14-47"><a href="#cb14-47" aria-label="47"></a>    <span class="op">{</span></span>
+<span id="cb14-48"><a href="#cb14-48" aria-label="48"></a>        mutex<span class="op">.</span><span class="fu">ReleaseMutex</span><span class="op">();</span></span>
+<span id="cb14-49"><a href="#cb14-49" aria-label="49"></a>    <span class="op">}</span></span>
+<span id="cb14-50"><a href="#cb14-50" aria-label="50"></a><span class="op">}</span></span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
 <blockquote class="blockquote">
 <p><strong>原始碼：</strong> <a href="https://github.com/huanlin/dotnet-async-book-support/tree/master/example-zh-tw/ch05/DemoMutex">DemoMutex</a></p>
 </blockquote>
@@ -800,9 +799,9 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <p>其次，在較新版本的 .NET 開發環境中，特別要注意這類「具名 wait handle」的安全隔離範圍。如果使用傳統的 <code>new Mutex(false, name)</code> 寫法，這把鎖不一定只限於建立它的使用者存取。要是在同一台機器上，其他使用者也能啟動同一套程式碼，其他處理序就有可能打開同名的 Mutex，並造成干擾。為了杜絕這種可能，如果你的需求只是「限制目前這個使用者的單一執行個體」，那就應該使用 <code>NamedWaitHandleOptions.CurrentUserOnly</code> 定義清楚。在剛剛示範的程式裡，我們甚至把 <code>CurrentSessionOnly = true</code> 也明確寫出來，表示這把鎖只會在同一位使用者的當前 session 中可見；若你需要跨 session 分享，則可以把這個屬性設為 <code>false</code>。</p>
 <blockquote class="blockquote">
 <p><strong>Warning: Mutex 的遺棄例外陷阱</strong></p>
-<p>跨處理序的 <code>Mutex</code> 有一個比較特別的例外行為。如果持有 Mutex 的執行緒異常結束，導致它沒來得及呼叫 <code>ReleaseMutex()</code>，結果會依當時是否有其他等待者而分成兩種情況：</p>
+<p>跨處理序的 <code>Mutex</code> 有一個比較特別的例外行為。如果持有 Mutex 的執行緒結束前，沒有呼叫 <code>ReleaseMutex()</code> 釋放所有權，後續行為取決於原本的 Mutex 物件是否仍然存活：</p>
 <ul>
-<li><strong>有其他執行緒正在等待</strong>（即 handle 尚未消失）：下一個成功取得 Mutex 的等待者<strong>必定</strong>收到 <code>AbandonedMutexException</code>。此例外代表 Mutex 所有權已轉移給你的程式，但同時也是警訊——先前持有者可能在共享狀態未完成清理時就異常結束。若 Mutex 保護的是重要資料結構，應先驗證或修復狀態再繼續；若只是用來做「防止重複啟動」的門閂，通常記錄警告後仍可繼續。此情境下應防禦性地 <code>catch (AbandonedMutexException)</code>。</li>
+<li><strong>Mutex 物件仍存活時</strong>，下一條取得它的執行緒會收到 <code>AbandonedMutexException</code>。此時所有權已轉移給該執行緒，但先前持有者可能在共享狀態尚未恢復一致時就結束。若保護的是重要資料，應先驗證或修復；若只是用來防止重複啟動，通常可記錄警告後繼續。此情境應防禦性地 <code>catch (AbandonedMutexException)</code>。</li>
 <li><strong>沒有等待者且所有 handle 已關閉</strong>：該具名 Mutex 物件本身會直接消失，下一個執行個體建立的是同名的全新 Mutex，<strong>不會</strong>收到 <code>AbandonedMutexException</code>，通常不需要特別處理。</li>
 </ul>
 </blockquote>

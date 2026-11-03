@@ -295,7 +295,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     <div>
     <div class="quarto-title-meta-heading">Modified</div>
     <div class="quarto-title-meta-contents">
-      <p class="date-modified">September 11, 2026</p>
+      <p class="date-modified">November 2, 2026</p>
     </div>
   </div>
     
@@ -361,15 +361,15 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <li><strong>Add one</strong> to that value inside the register.</li>
 <li><strong>Write</strong> the new value back to the memory location of <code>counter</code>.</li>
 </ol>
-<p>Because these three steps can be interrupted and the operating system’s scheduler can perform a <code>context switch</code> between any two machine instructions, the following situation can occur when two threads run the code simultaneously:</p>
+<p>Because these three steps can be interrupted and the operating system’s scheduler can perform a context switch between any two machine instructions, the following situation can occur when two threads run the code simultaneously:</p>
 <ol type="1">
-<li><code>Thread A</code> reads the value of <code>counter</code>, say <code>100</code>.</li>
-<li>A <code>context switch</code> happens, and the OS gives control of the CPU to <code>Thread B</code>.</li>
-<li><code>Thread B</code> also reads the value of <code>counter</code>, which is still <code>100</code>.</li>
-<li><code>Thread B</code> adds one, making it <code>101</code>, and writes that value back to <code>counter</code>. Now <code>counter</code> is <code>101</code>.</li>
-<li>Another <code>context switch</code> happens, and control returns to <code>Thread A</code>.</li>
-<li><code>Thread A</code> resumes where it left off, adds one to its register value, which is still <code>100</code>, and gets <code>101</code>.</li>
-<li><code>Thread A</code> writes <code>101</code> back to <code>counter</code>.</li>
+<li>Thread A reads the value of <code>counter</code>, say <code>100</code>.</li>
+<li>A context switch happens, and the OS gives control of the CPU to Thread B.</li>
+<li>Thread B also reads the value of <code>counter</code>, which is still <code>100</code>.</li>
+<li>Thread B adds one, making it <code>101</code>, and writes that value back to <code>counter</code>. Now <code>counter</code> is <code>101</code>.</li>
+<li>Another context switch happens, and control returns to Thread A.</li>
+<li>Thread A resumes where it left off, adds one to its register value, which is still <code>100</code>, and gets <code>101</code>.</li>
+<li>Thread A writes <code>101</code> back to <code>counter</code>.</li>
 </ol>
 <p>In the end, both threads performed an increment, but <code>counter</code> moved only from <code>100</code> to <code>101</code>, instead of the expected <code>102</code>. One increment was lost. Once this happens hundreds of thousands of times, the large gap in the final result is no longer surprising.</p>
 <div class="quarto-figure quarto-figure-center">
@@ -396,25 +396,25 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <p>This usually happens when two or more threads each hold a resource the other needs, while simultaneously waiting for the other side to release its resource. Without outside intervention, this creates an infinite cycle of waiting.</p>
 <p>Here is a classic bank-transfer analogy. Suppose two threads are running:</p>
 <ul>
-<li><code>Thread A</code>: transfer money from account X to account Y.</li>
-<li><code>Thread B</code>: transfer money from account Y to account X.</li>
+<li>Thread A: transfer money from account X to account Y.</li>
+<li>Thread B: transfer money from account Y to account X.</li>
 </ul>
 <p>To ensure the transfer is atomic, we require that an account must be locked before it is modified. Now imagine the following execution order:</p>
 <ol type="1">
-<li><code>Thread A</code> successfully locks account X.</li>
-<li><code>Thread B</code> successfully locks account Y.</li>
-<li><code>Thread A</code> tries to lock account Y so it can finish the transfer, but Y is already locked by <code>Thread B</code>, so <code>Thread A</code> goes into a waiting state.</li>
-<li><code>Thread B</code> tries to lock account X so it can finish the transfer, but X is already locked by <code>Thread A</code>, so <code>Thread B</code> also goes into a waiting state.</li>
+<li>Thread A successfully locks account X.</li>
+<li>Thread B successfully locks account Y.</li>
+<li>Thread A tries to lock account Y so it can finish the transfer, but Y is already locked by Thread B, so Thread A goes into a waiting state.</li>
+<li>Thread B tries to lock account X so it can finish the transfer, but X is already locked by Thread A, so Thread B also goes into a waiting state.</li>
 </ol>
-<p>At this point, <code>Thread A</code> is waiting for <code>Thread B</code> to release Y, while <code>Thread B</code> is waiting for <code>Thread A</code> to release X. Since neither side can proceed, they wait forever, and the transfer system locks up completely.</p>
+<p>At this point, Thread A is waiting for Thread B to release Y, while Thread B is waiting for Thread A to release X. Since neither side can proceed, they wait forever, and the transfer system locks up completely.</p>
 </section>
 <section id="common-deadlock-prevention-strategies" class="level3">
 <h3 class="anchored" data-anchor-id="common-deadlock-prevention-strategies">Common deadlock-prevention strategies</h3>
-<p>Deadlocks usually do not involve a single lock. They happen when <strong>multiple locks wait on each other in a cycle</strong>. Here are a few common deadlock-prevention strategies worth remembering. We will discuss the specific .NET types later in the chapter:</p>
+<p>In this example, the deadlock occurs because <strong>each thread holds one lock while waiting for the other</strong>. Here are a few common deadlock-prevention strategies worth remembering. We will discuss the specific .NET types later in the chapter:</p>
 <ol type="1">
-<li><strong>Use a fixed lock-acquisition order</strong>. When multiple resources must be locked together, every thread must follow the same order. In the bank-transfer example, we could say, “Always lock the lower account number first, then the higher one.” That way, whether the transfer goes from X to Y or from Y to X, all threads try to lock the same account first. This removes the possibility of circular waiting at its root. If everyone always locks X before Y, you can no longer end up with thread A holding Y while waiting for X while thread B holds X and waits for Y.</li>
-<li><strong>Keep the critical section small</strong>. Protect only the necessary shared data. In other words, once you take a lock, do not place I/O, long-running computations, or waiting operations inside it.</li>
-<li><strong>Avoid waiting forever</strong>. Prefer “try to acquire the lock” APIs when possible, such as <code>Monitor.TryEnter</code>, or waiting APIs that support a timeout, such as <code>Mutex.WaitOne(timeout)</code>. If the lock cannot be acquired, give up or retry later instead of blocking forever.</li>
+<li><strong>Use a fixed lock-acquisition order</strong>. When multiple resources must be locked together, every thread must follow the same order. In the bank-transfer example, we could say, “Always lock the lower account number first, then the higher one.” That way, whether the transfer goes from X to Y or from Y to X, all threads try to lock the same account first. This removes the possibility of circular waiting at its root. If everyone always locks X before Y, you can no longer end up with Thread A holding Y and waiting for X while Thread B holds X and waits for Y.</li>
+<li><strong>Keep the critical section small</strong>. Protect only the necessary shared data. Do not place I/O, long-running computations, or blocking waits inside the critical section.</li>
+<li><strong>Avoid waiting forever</strong>. Prefer nonblocking lock-acquisition attempts, such as <code>Monitor.TryEnter(obj)</code>, or waiting APIs that support a timeout, such as <code>Mutex.WaitOne(timeout)</code>. If the lock cannot be acquired, give up or retry later instead of blocking forever.</li>
 <li><strong>Prefer higher-level abstractions</strong>. If <code>SemaphoreSlim</code>, thread-safe collections, or message queues can solve the problem, avoid hand-writing coordination logic across multiple locks unless absolutely necessary.</li>
 </ol>
 <div class="quarto-figure quarto-figure-center">
@@ -434,7 +434,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <li><strong><code>SemaphoreSlim</code></strong>: Useful when you need to limit concurrent access to “at most N at a time.”</li>
 <li><strong><code>Mutex</code></strong>: Useful for cross-process synchronization, such as preventing multiple instances of an application from running simultaneously.</li>
 </ul>
-<p>Once you understand these four categories, you can quickly choose the right mechanism based on the <strong>scope of synchronization</strong> and the <strong>number of concurrent entries allowed</strong>.</p>
+<p>Once you understand these four categories, you can quickly choose the right mechanism based on the <strong>scope of synchronization</strong> and <strong>how many threads or operations may enter at once</strong>.</p>
 <section id="interlocked-atomic-operations-on-a-single-field" class="level3">
 <h3 class="anchored" data-anchor-id="interlocked-atomic-operations-on-a-single-field"><code>Interlocked</code>: atomic operations on a single field</h3>
 <p>When you are working with simple scenarios such as counters, state flags, or reference swaps, and you only need to operate on <strong>one shared field</strong>, the lightweight <code>Interlocked</code> class is often a good fit.</p>
@@ -535,7 +535,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <blockquote class="blockquote">
 <p><strong>Note</strong></p>
-<p>C# does not allow <code>await</code> inside a <code>lock</code> block, regardless of whether the target is a traditional <code>object</code> or the newer <code>.NET 9+</code> type <code>System.Threading.Lock</code>. In the former case, the issue is thread affinity in <code>Monitor</code>. In the latter case, the issue is that <code>Lock.Scope</code> is a <code>ref struct</code>, which cannot live across an <code>await</code> boundary. If a critical section must wait for asynchronous work, use an async-friendly mutual-exclusion approach such as <code>SemaphoreSlim(1, 1)</code> instead, but be aware of its own traps, which we will discuss later.</p>
+<p>C# does not allow <code>await</code> inside a <code>lock</code> block, regardless of whether the target is a traditional <code>object</code> or the newer .NET 9+ type <code>System.Threading.Lock</code>. In the former case, the issue is thread affinity in <code>Monitor</code>. In the latter case, the issue is that <code>Lock.Scope</code> is a <code>ref struct</code>, which cannot live across an <code>await</code> boundary. If a critical section must wait for asynchronous work, use an async-friendly mutual-exclusion approach such as <code>SemaphoreSlim(1, 1)</code> instead, but be aware of its own traps, which we will discuss later.</p>
 </blockquote>
 <section id="the-relationship-between-traditional-lockobject-and-monitor" class="level4">
 <h4 class="anchored" data-anchor-id="the-relationship-between-traditional-lockobject-and-monitor">The relationship between traditional <code>lock(object)</code> and <code>Monitor</code></h4>
@@ -620,7 +620,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <blockquote class="blockquote">
 <p><strong>Source code:</strong> <a href="https://github.com/huanlin/dotnet-async-book-support/tree/master/example-en/ch05/DemoLockNet9Plus">DemoLockNet9Plus</a></p>
 </blockquote>
-<p>One benefit of this style is that, when used with <code>using</code>, the lock is still released automatically even if an exception occurs. <code>System.Threading.Lock</code> also provides more advanced methods such as <code>Enter</code>, <code>TryEnter</code>, and <code>Exit</code>, which give you more explicit control when you need it.</p>
+<p>One benefit of this style is that, when you manage the scope returned by <code>EnterScope()</code> with <code>using</code>, the lock is still released automatically even if an exception occurs. <code>System.Threading.Lock</code> also provides more advanced methods such as <code>Enter</code>, <code>TryEnter</code>, and <code>Exit</code>, which give you more explicit control when you need it.</p>
 <blockquote class="blockquote">
 <p><strong>Recommendation</strong></p>
 <p>If your project has already moved to .NET 9 or later, prefer <code>System.Threading.Lock</code> over the traditional <code>object</code> lock when practical. It gives you clearer intent, and in lightly contended scenarios, it also performs better than the traditional <code>Monitor</code>-based approach.</p>
@@ -631,7 +631,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <h3 class="anchored" data-anchor-id="the-boundary-between-lock-and-async">The boundary between <code>lock</code> and <code>async</code></h3>
 <p>This is a good place to pause and organize a few key ideas, because developers often stumble here when transitioning from synchronous to asynchronous code:</p>
 <ul>
-<li><code>lock</code> is a <strong>thread-oriented</strong> synchronization mechanism. Its job is to protect short, synchronous critical sections that do not involve I/O blocking.</li>
+<li><code>lock</code> is a <strong>thread-oriented</strong> synchronization mechanism. Its job is to protect short, synchronous critical sections that do not involve blocking I/O.</li>
 <li>C# does not allow <code>await</code> inside a <code>lock</code> block, regardless of which lock target is used:
 <ul>
 <li><strong><code>lock(object)</code></strong>: the compiler expands it into <code>Monitor.Enter/Exit</code>, and <code>Monitor</code> has thread affinity. In other words, the thread that acquires the lock must also release it. However, after an <code>await</code> expression, execution may resume on a different thread, preventing the lock from being released correctly.</li>
@@ -668,7 +668,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <p><img src="images/semaphore-slim-en.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:90.0%"></p>
 </figure>
 </div>
-<p>For example, it can limit:</p>
+<p><code>SemaphoreSlim</code> is well suited to limiting access to finite resources. For example, it can limit:</p>
 <ul>
 <li>How many files can be downloaded simultaneously.</li>
 <li>How many concurrent calls can be made to an external API.</li>
@@ -697,7 +697,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb12-20"><a href="#cb12-20" aria-label="20"></a>        Console<span class="op">.</span><span class="fu">WriteLine</span><span class="op">(</span>$<span class="st">"&lt;-- Task {id} left."</span><span class="op">);</span></span>
 <span id="cb12-21"><a href="#cb12-21" aria-label="21"></a>    <span class="op">}</span></span>
 <span id="cb12-22"><a href="#cb12-22" aria-label="22"></a><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>Notice that <code>Release()</code> is called inside the <code>finally</code> block so the slot is returned even if an exception occurs. Also notice that when we declared the semaphore, we explicitly set both <code>maxCount</code> and the initial count to <code>3</code>. This not only clearly communicates that “the capacity limit is three,” but also helps the runtime catch bugs earlier if someone accidentally calls <code>Release()</code> too many times and exceeds the configured maximum.</p>
+<p>Notice that <code>Release()</code> is called inside the <code>finally</code> block so the slot is returned even if an exception occurs. Also notice that when we declared the semaphore, we explicitly set both <code>initialCount</code> and <code>maxCount</code> to <code>3</code>. This not only clearly communicates that “the capacity limit is three,” but also helps the runtime catch bugs earlier if someone accidentally calls <code>Release()</code> too many times and exceeds the configured maximum.</p>
 <blockquote class="blockquote">
 <p><strong>Source code:</strong> <a href="https://github.com/huanlin/dotnet-async-book-support/tree/master/example-en/ch05/DemoSemaphoreSlim">DemoSemaphoreSlim</a></p>
 </blockquote>
@@ -787,43 +787,37 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb14-39"><a href="#cb14-39" aria-label="39"></a><span class="op">}</span></span>
 <span id="cb14-40"><a href="#cb14-40" aria-label="40"></a><span class="kw">catch</span> <span class="op">(</span>AbandonedMutexException<span class="op">)</span></span>
 <span id="cb14-41"><a href="#cb14-41" aria-label="41"></a><span class="op">{</span></span>
-<span id="cb14-42"><a href="#cb14-42" aria-label="42"></a>    <span class="co">// Defensive handling:</span></span>
-<span id="cb14-43"><a href="#cb14-43" aria-label="43"></a>    <span class="co">// if the previous owner of the mutex ended abnormally,</span></span>
-<span id="cb14-44"><a href="#cb14-44" aria-label="44"></a>    <span class="co">// and at that time there were still other waiters</span></span>
-<span id="cb14-45"><a href="#cb14-45" aria-label="45"></a>    <span class="co">// or open handles that kept the named mutex object alive,</span></span>
-<span id="cb14-46"><a href="#cb14-46" aria-label="46"></a>    <span class="co">// then the next waiter to succeed on</span></span>
-<span id="cb14-47"><a href="#cb14-47" aria-label="47"></a>    <span class="co">// WaitOne may receive AbandonedMutexException.</span></span>
-<span id="cb14-48"><a href="#cb14-48" aria-label="48"></a>    <span class="co">// Receiving this exception means this instance now owns the mutex,</span></span>
-<span id="cb14-49"><a href="#cb14-49" aria-label="49"></a>    <span class="co">// but it does not guarantee</span></span>
-<span id="cb14-50"><a href="#cb14-50" aria-label="50"></a>    <span class="co">// that the protected shared state is still safe</span></span>
-<span id="cb14-51"><a href="#cb14-51" aria-label="51"></a>    <span class="co">// or consistent.</span></span>
-<span id="cb14-52"><a href="#cb14-52" aria-label="52"></a>    Console<span class="op">.</span><span class="fu">WriteLine</span><span class="op">(</span></span>
-<span id="cb14-53"><a href="#cb14-53" aria-label="53"></a>        <span class="st">"Detected that the previous application instance "</span> <span class="op">+</span></span>
-<span id="cb14-54"><a href="#cb14-54" aria-label="54"></a>        <span class="st">"did not close cleanly (abandoned mutex)."</span><span class="op">);</span></span>
-<span id="cb14-55"><a href="#cb14-55" aria-label="55"></a></span>
-<span id="cb14-56"><a href="#cb14-56" aria-label="56"></a>    <span class="co">// ... state validation or repair logic could go here ...</span></span>
-<span id="cb14-57"><a href="#cb14-57" aria-label="57"></a>    <span class="kw">try</span></span>
-<span id="cb14-58"><a href="#cb14-58" aria-label="58"></a>    <span class="op">{</span></span>
-<span id="cb14-59"><a href="#cb14-59" aria-label="59"></a>        Console<span class="op">.</span><span class="fu">WriteLine</span><span class="op">(</span></span>
-<span id="cb14-60"><a href="#cb14-60" aria-label="60"></a>            <span class="st">"Application started successfully. "</span> <span class="op">+</span></span>
-<span id="cb14-61"><a href="#cb14-61" aria-label="61"></a>            <span class="st">"Press Enter to exit..."</span><span class="op">);</span></span>
-<span id="cb14-62"><a href="#cb14-62" aria-label="62"></a>        Console<span class="op">.</span><span class="fu">ReadLine</span><span class="op">();</span></span>
-<span id="cb14-63"><a href="#cb14-63" aria-label="63"></a>    <span class="op">}</span></span>
-<span id="cb14-64"><a href="#cb14-64" aria-label="64"></a>    <span class="kw">finally</span></span>
-<span id="cb14-65"><a href="#cb14-65" aria-label="65"></a>    <span class="op">{</span></span>
-<span id="cb14-66"><a href="#cb14-66" aria-label="66"></a>        mutex<span class="op">.</span><span class="fu">ReleaseMutex</span><span class="op">();</span></span>
-<span id="cb14-67"><a href="#cb14-67" aria-label="67"></a>    <span class="op">}</span></span>
-<span id="cb14-68"><a href="#cb14-68" aria-label="68"></a><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb14-42"><a href="#cb14-42" aria-label="42"></a>    <span class="co">// If the previous owner thread exits without releasing the mutex,</span></span>
+<span id="cb14-43"><a href="#cb14-43" aria-label="43"></a>    <span class="co">// and the mutex remains alive, the next thread to acquire it</span></span>
+<span id="cb14-44"><a href="#cb14-44" aria-label="44"></a>    <span class="co">// receives AbandonedMutexException from WaitOne. That thread</span></span>
+<span id="cb14-45"><a href="#cb14-45" aria-label="45"></a>    <span class="co">// now owns the mutex, but the protected state may be inconsistent.</span></span>
+<span id="cb14-46"><a href="#cb14-46" aria-label="46"></a>    Console<span class="op">.</span><span class="fu">WriteLine</span><span class="op">(</span></span>
+<span id="cb14-47"><a href="#cb14-47" aria-label="47"></a>        <span class="st">"Detected that the previous application instance "</span> <span class="op">+</span></span>
+<span id="cb14-48"><a href="#cb14-48" aria-label="48"></a>        <span class="st">"did not close cleanly (abandoned mutex)."</span><span class="op">);</span></span>
+<span id="cb14-49"><a href="#cb14-49" aria-label="49"></a></span>
+<span id="cb14-50"><a href="#cb14-50" aria-label="50"></a>    <span class="co">// ... state validation or repair logic could go here ...</span></span>
+<span id="cb14-51"><a href="#cb14-51" aria-label="51"></a>    <span class="kw">try</span></span>
+<span id="cb14-52"><a href="#cb14-52" aria-label="52"></a>    <span class="op">{</span></span>
+<span id="cb14-53"><a href="#cb14-53" aria-label="53"></a>        Console<span class="op">.</span><span class="fu">WriteLine</span><span class="op">(</span></span>
+<span id="cb14-54"><a href="#cb14-54" aria-label="54"></a>            <span class="st">"Application started successfully. "</span> <span class="op">+</span></span>
+<span id="cb14-55"><a href="#cb14-55" aria-label="55"></a>            <span class="st">"Press Enter to exit..."</span><span class="op">);</span></span>
+<span id="cb14-56"><a href="#cb14-56" aria-label="56"></a>        Console<span class="op">.</span><span class="fu">ReadLine</span><span class="op">();</span></span>
+<span id="cb14-57"><a href="#cb14-57" aria-label="57"></a>    <span class="op">}</span></span>
+<span id="cb14-58"><a href="#cb14-58" aria-label="58"></a>    <span class="kw">finally</span></span>
+<span id="cb14-59"><a href="#cb14-59" aria-label="59"></a>    <span class="op">{</span></span>
+<span id="cb14-60"><a href="#cb14-60" aria-label="60"></a>        mutex<span class="op">.</span><span class="fu">ReleaseMutex</span><span class="op">();</span></span>
+<span id="cb14-61"><a href="#cb14-61" aria-label="61"></a>    <span class="op">}</span></span>
+<span id="cb14-62"><a href="#cb14-62" aria-label="62"></a><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <blockquote class="blockquote">
 <p><strong>Source code:</strong> <a href="https://github.com/huanlin/dotnet-async-book-support/tree/master/example-en/ch05/DemoMutex">DemoMutex</a></p>
 </blockquote>
-<p>There are two important considerations. First, the naming style of a mutex affects its cross-platform behavior. On Windows, prefixes such as <code>Global\</code> and <code>Local\</code> affect the visibility of the lock across terminal sessions. If no prefix is specified, the behavior defaults to <code>Local\</code>. However, on Linux or macOS, these prefixes do not necessarily have the same meaning. Therefore, if your goal is a “single instance across platforms,” it is better to avoid platform-specific prefixes. Instead, use a unique reverse-domain-style name appended with a GUID or another uniquely identifiable suffix. Always test this behavior on the actual target platform before shipping.</p>
+<p>There are two important considerations. First, the naming style of a mutex affects its cross-platform behavior. On Windows, prefixes such as <code>Global\</code> and <code>Local\</code> affect the visibility of the lock across terminal sessions. If no prefix is specified, the behavior defaults to <code>Local\</code>. However, on Linux or macOS, these prefixes do not necessarily have the same meaning. Therefore, if your cross-platform application needs single-instance enforcement, it is better to avoid platform-specific prefixes. Instead, use a unique reverse-domain-style name appended with a GUID or another uniquely identifiable suffix. Always test this behavior on the actual target platform before shipping.</p>
 <p>Second, in modern .NET, you should carefully consider the security scope of named wait handles. If you use the traditional <code>new Mutex(false, name)</code> form, the resulting lock is not necessarily limited to the user who created it. If another user on the same machine runs the same code, their process might open a mutex with the identical name and interfere with yours. If your requirement is strictly “single instance for the current user,” use <code>NamedWaitHandleOptions.CurrentUserOnly</code> to make that intent explicit. In the sample above, we also set <code>CurrentSessionOnly = true</code>, which further limits the lock to the current session of the current user. If you truly need sharing across sessions, that option can be set to <code>false</code> instead.</p>
 <blockquote class="blockquote">
 <p><strong>Warning: the abandoned-mutex trap</strong></p>
-<p>A cross-process <code>Mutex</code> has a unique exception behavior. If the thread holding the mutex ends abnormally and never gets a chance to call <code>ReleaseMutex()</code>, the outcome depends on whether there are any waiters at that time:</p>
+<p>A cross-process <code>Mutex</code> has a unique exception behavior. If the thread holding the mutex exits without calling <code>ReleaseMutex()</code> to release ownership, what happens next depends on whether the original mutex object remains alive:</p>
 <ul>
-<li><strong>If other threads are waiting</strong> and the mutex object stays alive because handles still exist, then the next waiter that successfully acquires the mutex will <strong>definitely</strong> receive <code>AbandonedMutexException</code>. This exception means ownership of the mutex has been transferred to your code, but it is also a warning sign: the previous owner may have died before leaving the protected shared state in a clean condition. If the mutex protects an important data structure, validate or repair the state before continuing. If it is only used as a single-instance gate, logging a warning and continuing is often acceptable. In this case, a defensive <code>catch (AbandonedMutexException)</code> is appropriate.</li>
+<li><strong>If the mutex remains alive</strong>, the next thread that acquires it receives <code>AbandonedMutexException</code>. Ownership has transferred to that thread, but the previous owner may have exited before leaving the protected shared state consistent. If the mutex protects important data, validate or repair that state before continuing. If it is only a single-instance gate, logging a warning and continuing is often acceptable. A defensive <code>catch (AbandonedMutexException)</code> handles this case.</li>
 <li><strong>If there are no waiters and all handles have been closed</strong>, then the named mutex object itself disappears. The next process creates a brand-new mutex with the same name and <strong>does not</strong> receive <code>AbandonedMutexException</code>. In this scenario, no special handling is typically required.</li>
 </ul>
 </blockquote>

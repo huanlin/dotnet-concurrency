@@ -324,7 +324,7 @@ window.Quarto = {
     <div>
     <div class="quarto-title-meta-heading">更新日期</div>
     <div class="quarto-title-meta-contents">
-      <p class="date-modified">2026-09-02</p>
+      <p class="date-modified">2026-11-02</p>
     </div>
   </div>
     
@@ -459,9 +459,9 @@ window.Quarto = {
 <span id="cb3-25"><a href="#cb3-25" aria-label="25"></a>        <span class="op">}</span></span>
 <span id="cb3-26"><a href="#cb3-26" aria-label="26"></a></span>
 <span id="cb3-27"><a href="#cb3-27" aria-label="27"></a>    state_0<span class="op">:</span></span>
-<span id="cb3-28"><a href="#cb3-28" aria-label="28"></a>        <span class="co">// --- 狀態 0 (從 await 之後恢復執行) ---</span></span>
-<span id="cb3-29"><a href="#cb3-29" aria-label="29"></a>        <span class="co">// 注意：goto 跳轉前，編譯器已確保所有欄位值（如 _content）都</span></span>
-<span id="cb3-30"><a href="#cb3-30" aria-label="30"></a>        <span class="co">//      已正確恢復，因此這裡的跳轉是安全的，不會造成堆疊混亂。</span></span>
+<span id="cb3-28"><a href="#cb3-28" aria-label="28"></a>        <span class="co">// --- 取得已完成作業的結果 ---</span></span>
+<span id="cb3-29"><a href="#cb3-29" aria-label="29"></a>        <span class="co">// _url 與 _awaiter 等欄位會跨 MoveNext() 呼叫保留。</span></span>
+<span id="cb3-30"><a href="#cb3-30" aria-label="30"></a>        <span class="co">// _content 則在下方取得結果時才被賦值。</span></span>
 <span id="cb3-31"><a href="#cb3-31" aria-label="31"></a>        _state <span class="op">=</span> <span class="op">-</span><span class="dv">1</span><span class="op">;</span> <span class="co">// 恢復預設狀態</span></span>
 <span id="cb3-32"><a href="#cb3-32" aria-label="32"></a>        _content <span class="op">=</span> _awaiter<span class="op">.</span><span class="fu">GetResult</span><span class="op">();</span> <span class="co">// 取得下載結果</span></span>
 <span id="cb3-33"><a href="#cb3-33" aria-label="33"></a></span>
@@ -471,11 +471,6 @@ window.Quarto = {
 <span id="cb3-37"><a href="#cb3-37" aria-label="37"></a>    <span class="op">}</span></span>
 <span id="cb3-38"><a href="#cb3-38" aria-label="38"></a><span class="op">}</span></span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
 <p>從這段虛擬碼中，你可以更清楚看到 <code>await</code> 邊界是如何把一個原本循序漸進的方法，切開並轉換成透過 <code>_state</code> 與 <code>goto</code> 控制執行跳轉的狀態機。這也是 <code>async/await</code> 能夠不阻塞執行緒的關鍵原因。</p>
-<blockquote class="blockquote">
-<p>寫作當下，微軟已釋出 .NET 11 最新預覽版。發行說明文件顯示，新一代的 <strong>runtime async</strong> 功能（將非同步狀態機的管理從「C# 編譯器」轉移到「.NET 執行階段」）已取得顯著進展。</p>
-<p>根據官方資訊，在新版 JIT 的分層編譯（tiered compilation）、tail-await 最佳化，以及針對 <code>Task</code> / <code>ValueTask</code> 內建方法（intrinsics）的最佳化加持下，runtime async 如今在某些情境下的效能，已經能追上甚至超越傳統由編譯器產生的狀態機模型，並大幅降低了暖機期間的記憶體配置。</p>
-<p>雖然這項機制仍在持續演進，實際效益也取決於具體的工作負載，但它確立了未來 .NET 非同步底層將變得更輕量、更快速的發展方向。更多技術細節可參閱官方的 <a href="https://github.com/dotnet/core/blob/main/release-notes/11.0/preview/preview7/runtime.md#runtime-async-tiering-and-tail-await-optimizations">.NET Runtime in .NET 11 Preview 7 - Release Notes</a>。</p>
-</blockquote>
 </section>
 </section>
 <section id="sec-waiting-multiple-tasks" class="level2">
@@ -487,7 +482,7 @@ window.Quarto = {
 <p><code>Task.WhenAll</code> 是最常用的方法，它接受一群 <code>Task</code>，並回傳一個新的 <code>Task</code>。這個新 <code>Task</code> 會在<strong>所有</strong>傳入的工作都完成後才算完成。如果傳入的是 <code>Task&lt;TResult&gt;</code>，<code>await Task.WhenAll</code> 會回傳一個陣列 <code>TResult[]</code>，包含所有工作的執行結果。</p>
 <blockquote class="blockquote">
 <p><strong>Note</strong></p>
-<p>使用 <code>Task.WhenAll</code> 時，若其中一個或多個工作拋出例外，<code>await</code> 只會重新拋出 <strong>第一個</strong> 捕捉到的例外。如果你需要處理所有發生的例外，請檢查 <code>Task.WhenAll</code> 回傳之 <code>Task</code> 的 <code>Exception</code> 屬性（它是一個 <code>AggregateException</code>）。詳見第 4 章。</p>
+<p>使用 <code>Task.WhenAll</code> 時，若其中一個或多個工作拋出例外，<code>await</code> 只會重新拋出捕捉到的例外<strong>其中一個</strong>。如果你需要處理所有發生的例外，請檢查 <code>Task.WhenAll</code> 回傳之 <code>Task</code> 的 <code>Exception</code> 屬性（它是一個 <code>AggregateException</code>）。詳見第 4 章。</p>
 </blockquote>
 <p>先來比較「依序等待」與「同時等待」的差別。下面的範例假設下載每一個網頁都需要 1 秒鐘：</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode numberSource csharp number-lines code-with-copy"><code class="sourceCode cs"><span id="cb4-1"><a href="#cb4-1" aria-label="1"></a><span class="co">// ✘ 錯誤示範：依序執行並取得結果，效率低。</span></span>
@@ -561,12 +556,12 @@ window.Quarto = {
 <section id="sec-task-wheneach" class="level3">
 <h3 class="anchored" data-anchor-id="sec-task-wheneach">依序處理完成的工作：<code>Task.WhenEach</code> (.NET 9)</h3>
 <p>除了「等全部完成」和「搶第一個完成」，還有另一個很常見的需求：先發動多個非同步工作，然後<strong>每當有一個完成時，就立刻處理它</strong>，例如更新 UI 進度條，而不是等到全部都做完才一次處理。</p>
-<p>在 .NET 9 之前，要實現這個模式，通常得搭配 <code>Task.WhenAny</code> 寫一個 <code>while</code> 迴圈，並不斷從任務清單中移除已完成的工作。那樣的程式碼既冗長又容易出錯，時間複雜度也會變成 <span class="math inline">\(O(N^2)\)</span>。</p>
+<p>在 .NET 9 之前，要實現這個模式，通常得搭配 <code>Task.WhenAny</code> 寫一個 <code>while</code> 迴圈，並不斷從任務清單中移除已完成的工作。那樣的程式碼既冗長又容易出錯，反覆掃描並從清單移除工作也可能產生 <span class="math inline">\(O(N^2)\)</span> 的管理成本。</p>
 <blockquote class="blockquote">
-<p><strong>為何 <code>Task.WhenAny</code> 搭配迴圈是 <code>O(N^2)</code>？</strong></p>
+<p><strong>為何 <code>Task.WhenAny</code> 搭配迴圈是 <span class="math inline">\(O(N^2)\)</span>？</strong></p>
 <p>假設你有 N 個任務。每次呼叫 <code>Task.WhenAny(tasks)</code> 時，它內部需要為清單中每一個任務逐一註冊回呼（花費 <span class="math inline">\(O(N)\)</span> 時間）。接著，從 <code>List&lt;Task&gt;</code> 中 <code>Remove</code> 完成的任務，又是一個需要挪動陣列元素的 <span class="math inline">\(O(N)\)</span> 操作。</p>
-<p>第一圈花費 <span class="math inline">\(O(N)\)</span>，第二圈花費 <span class="math inline">\(O(N-1)\)</span>，以此類推直到最後一個。根據等差級數公式，總體時間複雜度會落在 <span class="math inline">\(O(N^2)\)</span>。</p>
-<p>如果我們用一個簡化的模型來看：若有 1,000 個任務，這類 <span class="math inline">\(O(N^2)\)</span> 的寫法在底層的累計成本將非常可觀；而 <code>WhenEach</code> 的底層優化則能讓整體複雜度降至 <span class="math inline">\(O(N)\)</span>。這代表當任務數量一多（例如伺服器同時處理數千個請求），使用 <code>WhenAny</code> 搭配迴圈的效能就會急遽惡化，而 <code>WhenEach</code> 則能保持穩定。</p>
+<p>以簡化模型來看，反覆掃描剩餘工作的成本依序為 <span class="math inline">\(O(N)\)</span>、<span class="math inline">\(O(N-1)\)</span>，直到最後一個，級數和為 <span class="math inline">\(N(N+1)/2\)</span>，因此這種迴圈可能產生 <span class="math inline">\(O(N^2)\)</span> 的管理成本。</p>
+<p><code>Task.WhenEach</code> 避免反覆掃描並從逐漸縮小的清單移除工作，整體管理成本為 <span class="math inline">\(O(N)\)</span>。這裡比較的是工作管理成本，不包含工作本身的執行時間，也不代表精確的操作次數或效能提升倍數。</p>
 </blockquote>
 <p>.NET 9 引入了 <code>Task.WhenEach</code>。如果傳入的是 <code>Task&lt;TResult&gt;</code>，它會回傳 <code>IAsyncEnumerable&lt;Task&lt;TResult&gt;&gt;</code>；如果傳入的是非泛型 <code>Task</code>，則會回傳 <code>IAsyncEnumerable&lt;Task&gt;</code>。因此，我們可以直接用 <code>await foreach</code> 逐一處理每一個完成的工作。這不僅語法更乾淨，底層的時間複雜度也被大幅優化至 <span class="math inline">\(O(N)\)</span>。</p>
 <p>來看看實際的用法：</p>
@@ -606,7 +601,7 @@ window.Quarto = {
 <h2 class="anchored" data-anchor-id="sec-control-flow-and-synchronization-context">控制流的走向：<code>SynchronizationContext</code> 的角色</h2>
 <p>了解 <code>await</code> 的暫停與恢復之後，接著要看另一個關鍵細節：當 <code>Task</code> 完成後，<code>await</code> 後面的程式碼究竟會在哪一條執行緒上恢復執行？</p>
 <p>答案不是固定的，它取決於當時是否存在一個 <strong><code>SynchronizationContext</code></strong>。</p>
-<p><code>SynchronizationContext</code> 是一個抽象類別，它提供了一種把工作（callback）派送到特定環境去執行的抽象機制。在理解上，你可以暫時把它想像成一個「傳令兵」或「派送者」（但請注意，它與負責分配執行緒的 <code>TaskScheduler</code> 是不同的東西）。在 <code>await</code> 執行暫停並將控制權交還給呼叫端之前，它會先捕捉當前的 <code>SynchronizationContext</code>，留著備用。</p>
+<p><code>SynchronizationContext</code> 是一個類別，提供將工作（callback）派送到特定執行環境的抽象機制。你可以把它想像成一個「傳令兵」或「派送者」，但它與負責排程工作的 <code>TaskScheduler</code> 不同；它派送的目標也不一定是固定的執行緒。當我們使用一般的 <code>await task</code>，而 <code>task</code> 尚未完成、需要暫停等待時，系統會先捕捉當前可用的 <code>SynchronizationContext</code>，留著在作業完成後派送後續程式碼。</p>
 <p>打個比方，在 UI 應用程式中，UI 執行緒就像餐廳裡唯一能操作收銀機和接待客人的前台經理。他去交代廚房備料，也就是發動非同步操作後，後續仍然要回到櫃台。</p>
 <p>而 <code>SynchronizationContext</code> 就像一個盡責的「傳令兵」：它確保廚房把料備好後，後續動作，例如在收銀機上結帳或更新 UI 畫面，會被排程交還給這位前台經理來完成，而不是讓廚房裡的人直接碰收銀機。</p>
 <div class="quarto-figure quarto-figure-center">
@@ -622,7 +617,7 @@ window.Quarto = {
 </ul>
 <blockquote class="blockquote">
 <p><strong>Note</strong></p>
-<p>ASP.NET Core 在設計之初，微軟團隊就刻意移除了 <code>SynchronizationContext</code>。這個架構上的重大改變，消除了 ASP.NET 4.x 中常見的 <code>context switch</code> 成本與死結問題，也是 ASP.NET Core 效能大幅躍升的關鍵原因之一。因此，在 ASP.NET Core 專案中，<code>ConfigureAwait(false)</code> 技術上不再必要（因為根本沒有 context 需要切換）；但許多函式庫仍保留這個寫法，以確保在各種環境下都能正常運作。</p>
+<p>ASP.NET Core 預設沒有自訂的 <code>SynchronizationContext</code>，所以 <code>await</code> 之後的程式碼不需要派回原本的請求環境。這也避免了傳統 ASP.NET 中，因為同步等待與返回該環境的需求互相牽制而造成的死結，但不代表所有死結或執行緒切換都消失了。因此，在一般 ASP.NET Core 應用程式中，通常不需要特別加上 <code>ConfigureAwait(false)</code>。不過，通用函式庫可能被 UI 應用程式或其他具有自訂排程環境的程式呼叫，仍應考慮使用它。</p>
 </blockquote>
 </section>
 <section id="sec-async-or-task-run" class="level2">
@@ -645,7 +640,7 @@ window.Quarto = {
 <p>這不僅多此一舉，而且通常有害。它會額外增加一次不必要的排程與執行緒切換成本；明明原本的 I/O 非同步 API 就已經能在等待期間釋放執行緒，卻還要先透過 <code>Task.Run</code> 把工作丟進執行緒集區。記住一個簡單的口訣：</p>
 <ul>
 <li><code>async/await</code> 的目標是<strong>非同步</strong>（asynchrony），追求在等待 I/O 期間釋放執行緒的高效能。</li>
-<li><code>Task.Run</code> 的主要作用是<strong>卸載</strong>（offloading），把 CPU 密集型工作移交給執行緒集區，以免佔用 UI 執行緒。請注意，單一次 <code>Task.Run</code> 不保證「平行執行」或充分發揮多核心；若要達到真正的平行（parallelism），仍須將工作分割，或使用 <code>Parallel</code>、PLINQ 等平行處理工具。</li>
+<li><code>Task.Run</code> 的主要作用是<strong>卸載</strong>（offloading），把 CPU 密集型工作移交給執行緒集區，以免佔用 UI 執行緒。請注意，單一次 <code>Task.Run</code> 不保證「平行執行」或充分發揮多核心；若要讓同一份運算利用多核心，通常需要分割工作，或使用 <code>Parallel</code>、PLINQ 等平行處理工具。</li>
 </ul>
 </blockquote>
 <p>另一種常見的誤用則是：在 UI 應用程式的 <code>async</code> 方法裡直接執行 CPU 密集計算，卻沒有用 <code>Task.Run</code> 卸載。這會導致 UI 執行緒在計算期間被佔住，造成介面凍結。以 WPF 為例，先看錯誤的做法：</p>
@@ -680,7 +675,7 @@ window.Quarto = {
 <section id="sec-ui-thread-and-configure-await-false" class="level2">
 <h2 class="anchored" data-anchor-id="sec-ui-thread-and-configure-await-false">UI 執行緒與 <code>ConfigureAwait(false)</code> 的重要性</h2>
 <p>在 UI 應用程式中，<code>await</code> 預設會把後續程式碼帶回原始的 UI 執行緒，這在需要更新 UI 時當然很好。但如果 <code>await</code> 後面的程式碼根本不需要碰 UI 元件呢？例如它只是做一些純計算，或把結果寫入檔案。</p>
-<p>在這種情況下，強制回到 UI 執行緒不但沒有必要，還可能形成效能瓶頸。而且，如果使用不當，甚至可能引發<strong>死結（deadlock）</strong>。</p>
+<p>在這種情況下，強制回到 UI 執行緒不但沒有必要，還可能形成效能瓶頸。如果呼叫端用 <code>.Result</code> 或 <code>.Wait()</code> 阻塞 UI 執行緒，而 continuation 又需要回到同一個 UI context，就可能引發<strong>死結（deadlock）</strong>。</p>
 <blockquote class="blockquote">
 <p><strong>為何會發生 UI 死結？</strong></p>
 <p>想像一個常見的錯誤情境：你在 UI 執行緒（例如 Windows Forms 或 WPF 的按鈕點擊事件）中呼叫了一個非同步方法，但卻貪圖方便，直接呼叫了 <code>.Result</code> 或 <code>.Wait()</code> 來「同步」等待它完成。</p>
@@ -707,7 +702,7 @@ window.Quarto = {
 <span id="cb9-3"><a href="#cb9-3" aria-label="3"></a><span class="op">{</span></span>
 <span id="cb9-4"><a href="#cb9-4" aria-label="4"></a>    <span class="kw">static</span> <span class="kw">readonly</span> HttpClient httpClient <span class="op">=</span> <span class="kw">new</span> <span class="fu">HttpClient</span><span class="op">();</span></span>
 <span id="cb9-5"><a href="#cb9-5" aria-label="5"></a></span>
-<span id="cb9-6"><a href="#cb9-6" aria-label="6"></a>    <span class="kw">public</span> async Task<span class="op">&lt;</span>JsonNode<span class="op">&gt;</span> <span class="fu">GetDataFromApiAsync</span><span class="op">(</span><span class="dt">string</span> url<span class="op">)</span></span>
+<span id="cb9-6"><a href="#cb9-6" aria-label="6"></a>    <span class="kw">public</span> async Task<span class="op">&lt;</span>JsonNode<span class="op">?&gt;</span> <span class="fu">GetDataFromApiAsync</span><span class="op">(</span><span class="dt">string</span> url<span class="op">)</span></span>
 <span id="cb9-7"><a href="#cb9-7" aria-label="7"></a>    <span class="op">{</span></span>
 <span id="cb9-8"><a href="#cb9-8" aria-label="8"></a>        <span class="co">// 1. 開始非同步下載</span></span>
 <span id="cb9-9"><a href="#cb9-9" aria-label="9"></a>        <span class="dt">string</span> json <span class="op">=</span></span>
@@ -719,7 +714,7 @@ window.Quarto = {
 <span id="cb9-15"><a href="#cb9-15" aria-label="15"></a>        <span class="kw">return</span> JsonNode<span class="op">.</span><span class="fu">Parse</span><span class="op">(</span>json<span class="op">);</span></span>
 <span id="cb9-16"><a href="#cb9-16" aria-label="16"></a>    <span class="op">}</span></span>
 <span id="cb9-17"><a href="#cb9-17" aria-label="17"></a><span class="op">}</span></span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
-<p>使用 <code>ConfigureAwait(false)</code>，通常是撰寫通用類別庫（class library）時的建議作法。因為你在寫類別庫時，不會知道將來有哪些類型的應用程式會拿它來用；透過明確指定 <code>ConfigureAwait(false)</code>，通常可以避免不必要的 <code>context switch</code>，也能降低某些潛在的死結（deadlock）風險。</p>
+<p>使用 <code>ConfigureAwait(false)</code>，通常是撰寫通用類別庫（class library）時的建議作法。因為你在寫類別庫時，不會知道將來有哪些類型的應用程式會拿它來用；透過明確指定 <code>ConfigureAwait(false)</code>，通常可以避免不必要的 continuation 派送成本，也能降低某些潛在的死結（deadlock）風險。</p>
 <blockquote class="blockquote">
 <p><strong>Note</strong></p>
 <p>如果你在撰寫不需要回到原本 context 的程式碼（特別是開發會被其他專案共用的類別庫時），就應該認真考慮使用 <code>.ConfigureAwait(false)</code>。但如果後續程式碼需要操作 UI、存取特定 request context，或依賴呼叫端環境，就不應盲目套用。</p>

@@ -263,7 +263,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <li><a href="#sec-direct-thread-creation-thread-start" id="toc-sec-direct-thread-creation-thread-start" class="nav-link" data-scroll-target="#sec-direct-thread-creation-thread-start">Creating a thread directly: <code>Thread.Start</code></a></li>
   <li><a href="#sec-threadpool-limitations" id="toc-sec-threadpool-limitations" class="nav-link" data-scroll-target="#sec-threadpool-limitations">Reusing threads: <code>ThreadPool</code></a></li>
   </ul></li>
-  <li><a href="#sec-task-as-solution" id="toc-sec-task-as-solution" class="nav-link" data-scroll-target="#sec-task-as-solution">The core idea: <code>Task</code>, a higher-level abstraction that solves the complexity of thread management</a></li>
+  <li><a href="#sec-task-as-solution" id="toc-sec-task-as-solution" class="nav-link" data-scroll-target="#sec-task-as-solution">The core idea: <code>Task</code>, a higher-level abstraction that simplifies thread management</a></li>
   <li><a href="#sec-the-modern-approach-task-run" id="toc-sec-the-modern-approach-task-run" class="nav-link" data-scroll-target="#sec-the-modern-approach-task-run">The modern starting point: <code>Task.Run</code></a>
   <ul class="collapse">
   <li><a href="#do-not-use-task.run-to-call-asynchronous-io-methods" id="toc-do-not-use-task.run-to-call-asynchronous-io-methods" class="nav-link" data-scroll-target="#do-not-use-task.run-to-call-asynchronous-io-methods">Do not use <code>Task.Run</code> to call asynchronous I/O methods</a></li>
@@ -296,7 +296,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     <div>
     <div class="quarto-title-meta-heading">Modified</div>
     <div class="quarto-title-meta-contents">
-      <p class="date-modified">September 6, 2026</p>
+      <p class="date-modified">November 2, 2026</p>
     </div>
   </div>
     
@@ -336,8 +336,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <p><strong>Prerequisite: the main thread and worker threads</strong></p>
 <p>In the upcoming examples, you will see two terms repeatedly:</p>
 <ul>
-<li><strong>The main thread</strong>: the initial thread assigned by the operating system when the application starts. If the main thread gets stuck and becomes blocked, the whole program may stop responding.</li>
-<li><strong>Worker threads</strong>: a general term for any threads other than the main thread that are used to do work. They might be extra threads that we create manually, or threads borrowed from the <code>ThreadPool</code>. Later in this chapter, we will define more precisely whether a given thread is technically a foreground or background thread in the .NET lifecycle.</li>
+<li><strong>The main thread</strong>: the initial thread assigned by the operating system when the application starts. If the main thread becomes blocked, the whole program may stop responding.</li>
+<li><strong>Worker threads</strong>: a general term for any threads other than the main thread that are used to do work. They might be extra threads that we create manually, or threads borrowed from the <code>ThreadPool</code>. Later in this chapter, we will define more precisely whether a given thread is technically a foreground or background thread and how that affects application lifetime in .NET.</li>
 </ul>
 </blockquote>
 <section id="sec-direct-thread-creation-thread-start" class="level3">
@@ -415,7 +415,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </blockquote>
 <p>If <code>ThreadPool</code> can reuse threads, does that solve the problem? Not completely. <code>ThreadPool</code> improves performance dramatically, but it still has two major drawbacks:</p>
 <ul>
-<li><strong>Fire-and-forget</strong>: <code>ThreadPool.QueueUserWorkItem(...)</code>, as shown here, is fire-and-forget, so it is hard to know when the work finishes or to retrieve a return value.</li>
+<li><strong>Fire-and-forget</strong>: <code>ThreadPool.QueueUserWorkItem(...)</code>, as shown here, dispatches work without returning a handle to track it, so it is hard to know when the work finishes or to retrieve a return value.</li>
 <li><strong>An exception black hole</strong>: if the background work fails, the main thread cannot directly catch an exception thrown on the background thread. This makes error handling cumbersome and potentially dangerous.</li>
 </ul>
 <blockquote class="blockquote">
@@ -426,7 +426,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 </section>
 <section id="sec-task-as-solution" class="level2">
-<h2 class="anchored" data-anchor-id="sec-task-as-solution">The core idea: <code>Task</code>, a higher-level abstraction that solves the complexity of thread management</h2>
+<h2 class="anchored" data-anchor-id="sec-task-as-solution">The core idea: <code>Task</code>, a higher-level abstraction that simplifies thread management</h2>
 <p>From this perspective, the direction of modern .NET is clear: we need an abstraction that sits at a higher level than direct thread management. In C#, <code>System.Threading.Tasks.Task</code> is that core abstraction for modern asynchronous programming. When you see a method return <code>Task</code> or <code>Task&lt;T&gt;</code>, it helps to think of it as a <strong>promise</strong> or a <strong>future</strong>:</p>
 <ul>
 <li><code>Task</code>: represents an asynchronous operation <strong>without a return value</strong>. It promises, “I will complete this work at some point in the future.”</li>
@@ -465,7 +465,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb4-12"><a href="#cb4-12" aria-label="12"></a>    Console<span class="op">.</span><span class="fu">WriteLine</span><span class="op">(</span>msg<span class="op">);</span></span>
 <span id="cb4-13"><a href="#cb4-13" aria-label="13"></a>    Console<span class="op">.</span><span class="fu">WriteLine</span><span class="op">(</span><span class="st">"Background work is in progress..."</span><span class="op">);</span></span>
 <span id="cb4-14"><a href="#cb4-14" aria-label="14"></a></span>
-<span id="cb4-15"><a href="#cb4-15" aria-label="15"></a>    <span class="co">// Only to simulate a time-consuming synchronous operation.</span></span>
+<span id="cb4-15"><a href="#cb4-15" aria-label="15"></a>    <span class="co">// Simulate a time-consuming synchronous operation.</span></span>
 <span id="cb4-16"><a href="#cb4-16" aria-label="16"></a>    Thread<span class="op">.</span><span class="fu">Sleep</span><span class="op">(</span><span class="dv">2000</span><span class="op">);</span></span>
 <span id="cb4-17"><a href="#cb4-17" aria-label="17"></a>    Console<span class="op">.</span><span class="fu">WriteLine</span><span class="op">(</span><span class="st">"Background work is done."</span><span class="op">);</span></span>
 <span id="cb4-18"><a href="#cb4-18" aria-label="18"></a><span class="op">});</span></span>
@@ -531,7 +531,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <p><strong>Note:</strong> In this example, the code handed to <code>Task.Run</code> really does occupy a background thread while it is executing.</p>
 </blockquote>
 <p>Here is a useful point to remember: <strong><code>Task.Run</code> is best suited for CPU-bound work.</strong> For example, complex computation is a good candidate to move off the UI or main thread and run on a background thread instead.</p>
-<p>The rule of thumb for when to use <code>Task.Run</code> is simple. If an <code>async</code> method does purely computational work, such as encryption or format conversion, and that work would freeze the UI, you should offload it to a background thread with <code>Task.Run</code>. However, if the work is merely waiting for I/O, such as downloading a file or querying a database, <code>async/await</code> already prevents blocking, so <code>Task.Run</code> is unnecessary. The key question is whether the work is fundamentally CPU-bound or I/O-bound.</p>
+<p>The rule of thumb for when to use <code>Task.Run</code> is simple. If an <code>async</code> method contains purely computational work, such as encryption or format conversion, and that work would freeze the UI, you should offload it to a background thread with <code>Task.Run</code>. However, if the work is merely waiting for I/O, such as downloading a file or querying a database, <code>async/await</code> already prevents blocking, so <code>Task.Run</code> is unnecessary. The key question is whether the work is fundamentally CPU-bound or I/O-bound.</p>
 <div class="quarto-figure quarto-figure-center">
 <figure class="figure">
 <p><img src="images/when-use-task-run-en.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:85.0%"></p>
@@ -541,8 +541,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <p><strong>How do you enable <code>await</code> in a Console app?</strong></p>
 <p>To use the <code>await</code> keyword at the program entry point, which is the <code>Main</code> method, you need to make sure the project is set up correctly.</p>
 <ul>
-<li><strong>The default Console project template in modern .NET</strong>: when you create a new Console application, it uses <a href="https://learn.microsoft.com/dotnet/csharp/tutorials/top-level-statements">top-level statements</a>. You do not need to define <code>Main</code>, and you can use <code>await</code> directly at the top of <code>Program.cs</code>. (.NET 6+)</li>
-<li><strong>Older versions of C#</strong>: you must change the signature of <code>Main</code> manually to <code>public static async Task Main(string[] args)</code>. (Note: <code>async Main</code> is supported starting from C# 7.1)</li>
+<li><strong>The default Console project template in modern .NET</strong>: when you create a new Console application, it uses <a href="https://learn.microsoft.com/dotnet/csharp/tutorials/top-level-statements">top-level statements</a>. You do not need to define <code>Main</code>, and you can use <code>await</code> directly at the top level of <code>Program.cs</code>. (.NET 6+)</li>
+<li><strong>An explicitly declared <code>Main</code> method</strong>: starting with C# 7.1, you can declare <code>public static async Task Main(string[] args)</code> and use <code>await</code> inside it. Earlier language versions do not support <code>async Main</code>.</li>
 </ul>
 </blockquote>
 <section id="do-not-use-task.run-to-call-asynchronous-io-methods" class="level3">
@@ -558,7 +558,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="sec-task-lifecycle-and-status" class="level2">
 <h2 class="anchored" data-anchor-id="sec-task-lifecycle-and-status">The lifecycle and states of <code>Task</code></h2>
-<p>Once we obtain a <code>Task</code> object through <code>Task.Run</code> or some other mechanism, we can inspect its <code>Status</code> property, which uses the <code>TaskStatus</code> enum, to see where the operation is in its lifecycle. A typical <code>Task</code> goes through the following important states:</p>
+<p>Once we obtain a <code>Task</code> object through <code>Task.Run</code> or some other mechanism, we can inspect its <code>Status</code> property, which uses the <code>TaskStatus</code> enum, to see where the operation is in its lifecycle. A <code>Task</code> may be in one of the following key states, but not every task passes through all of them in order:</p>
 <ul>
 <li><code>Created</code>: the task has been created but has not yet been scheduled to run.</li>
 <li><code>WaitingForActivation</code>: the task is waiting to be activated. This is very common for asynchronous operations that depend on infrastructure to signal completion, such as <code>Task.Delay</code> or I/O work.</li>
@@ -625,7 +625,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <section id="task.delay-waiting-without-blocking-a-thread" class="level3">
 <h3 class="anchored" data-anchor-id="task.delay-waiting-without-blocking-a-thread"><code>Task.Delay</code>: waiting without blocking a thread</h3>
 <p>Do you remember <code>Thread.Sleep</code>? It makes the current thread sit idle and do nothing. If you use it on the main thread, the whole application freezes.</p>
-<p>For the need to “wait for a while without tying up a thread,” .NET provides an asynchronous alternative: <code>Task.Delay</code>. It represents “a task that will complete after a specified amount of time.” During that waiting period, there is usually <strong>no thread whose only job is to sit there waiting</strong>. Internally, it relies on a system timer. When the time is up, the runtime schedules the continuation to run later.</p>
+<p>When you need to wait for a while without tying up a thread, .NET provides an asynchronous alternative: <code>Task.Delay</code>. It represents a task that completes after a specified amount of time. During that waiting period, there is usually <strong>no thread whose only job is to sit there waiting</strong>. Internally, it relies on a system timer. When the time is up, the runtime schedules the continuation to run later.</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode numberSource csharp number-lines code-with-copy"><code class="sourceCode cs"><span id="cb12-1"><a href="#cb12-1" aria-label="1"></a><span class="co">// Simulate an asynchronous wait that does not block a thread</span></span>
 <span id="cb12-2"><a href="#cb12-2" aria-label="2"></a>Task delayTask <span class="op">=</span> Task<span class="op">.</span><span class="fu">Delay</span><span class="op">(</span><span class="dv">2000</span><span class="op">);</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>That is why <code>Task.Delay</code> is often used to simulate I/O-bound waiting, such as waiting for a network packet or a database response.</p>
@@ -669,7 +669,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <p>The idea behind this design is that foreground threads do the application’s core work, while background threads handle auxiliary work that can be interrupted at any time, such as periodic autosaving or logging.</p>
 <p>Therefore, pay attention to where a thread comes from:</p>
 <ul>
-<li>Threads created with <code>new Thread()</code> are foreground threads by default. If you want to change it to a background thread, set its <code>IsBackground</code> property to <code>true</code>.</li>
+<li>Threads created with <code>new Thread()</code> are foreground threads by default. To make one a background thread, set its <code>IsBackground</code> property to <code>true</code>.</li>
 <li>Threads obtained from the <code>ThreadPool</code>, and therefore also the threads used by <code>Task.Run</code>, are always background threads.</li>
 </ul>
 <p>To make that distinction more concrete, let’s verify it with a simple example:</p>
@@ -700,12 +700,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <p><strong>Source code:</strong> <a href="https://github.com/huanlin/dotnet-async-book-support/tree/master/example-en/ch02/DemoForegroundBackgroundThreads">DemoForegroundBackgroundThreads</a></p>
 </blockquote>
 <p>When you run this code, you will first see the message that the <code>Main</code> method is ending. Then, about three seconds later, “Foreground thread finished.” appears, and only then does the program actually exit. The background thread started by <code>Task.Run</code> in example 2 intentionally sleeps longer, so it will usually be terminated when the main program ends and will not get a chance to print its completion message.</p>
-<p>Also note that this example deliberately uses a fire-and-forget style only so we can observe how foreground and background threads affect process lifetime. In a real application, you generally should not put important work in a “do not wait for completion” style unless you are very sure about the consequences.</p>
+<p>Also note that this example deliberately uses a fire-and-forget style only so we can observe how foreground and background threads affect process lifetime. In a real application, you generally should not run important work without tracking its completion unless you are very sure about the consequences.</p>
 </section>
 <section id="summary" class="level2">
 <h2 class="anchored" data-anchor-id="summary">Summary</h2>
 <p>This chapter began by examining the challenges of traditional thread management so we could see the complexity and limitations that come with using <code>Thread</code> and <code>ThreadPool</code> directly. We then introduced <code>Task</code> as a higher-level abstraction that lets developers focus on the work itself while handing low-level thread management over to the .NET runtime.</p>
-<p>By the end of this chapter, you know the basic tools for creating and managing asynchronous operations, and you also know how to use <code>Task.Run</code> to move CPU-bound work onto a background thread. However, the examples in this chapter use <code>task.Wait()</code> and <code>task.Result</code>, both of which still <strong>block</strong> the program. We will address that exact problem in the next chapter.</p>
+<p>At this point, you know the basic tools for creating and managing asynchronous operations, and you also know how to use <code>Task.Run</code> to move CPU-bound work onto a background thread. However, the earlier examples that use <code>task.Wait()</code> or <code>task.Result</code> still <strong>block</strong> the calling thread. We will address that exact problem in the next chapter.</p>
 <div class="quarto-figure quarto-figure-center">
 <figure class="figure">
 <p><img src="images/decision-matrix-en.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:90.0%"></p>

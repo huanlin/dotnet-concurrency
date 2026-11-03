@@ -295,13 +295,13 @@ window.Quarto = {
   </ul></li>
   <li><a href="#sec-waiting-multiple-tasks" id="toc-sec-waiting-multiple-tasks" class="nav-link" data-scroll-target="#sec-waiting-multiple-tasks">Waiting for multiple tasks at the same time: <code>Task.WhenAll</code> and <code>Task.WhenEach</code></a>
   <ul class="collapse">
-  <li><a href="#sec-task-whenall" id="toc-sec-task-whenall" class="nav-link" data-scroll-target="#sec-task-whenall">Marching together: <code>Task.WhenAll</code></a></li>
+  <li><a href="#sec-task-whenall" id="toc-sec-task-whenall" class="nav-link" data-scroll-target="#sec-task-whenall">Waiting for all tasks to finish: <code>Task.WhenAll</code></a></li>
   <li><a href="#sec-task-whenany" id="toc-sec-task-whenany" class="nav-link" data-scroll-target="#sec-task-whenany">Taking whichever finishes first: <code>Task.WhenAny</code></a></li>
   <li><a href="#sec-task-wheneach" id="toc-sec-task-wheneach" class="nav-link" data-scroll-target="#sec-task-wheneach">Processing tasks as they complete: <code>Task.WhenEach</code> (.NET 9)</a></li>
   </ul></li>
   <li><a href="#sec-control-flow-and-synchronization-context" id="toc-sec-control-flow-and-synchronization-context" class="nav-link" data-scroll-target="#sec-control-flow-and-synchronization-context">Where control flow resumes: the role of <code>SynchronizationContext</code></a></li>
   <li><a href="#sec-async-or-task-run" id="toc-sec-async-or-task-run" class="nav-link" data-scroll-target="#sec-async-or-task-run">Should you use <code>async/await</code> or <code>Task.Run</code>?</a></li>
-  <li><a href="#sec-ui-thread-and-configure-await-false" id="toc-sec-ui-thread-and-configure-await-false" class="nav-link" data-scroll-target="#sec-ui-thread-and-configure-await-false">The importance of the UI thread and <code>ConfigureAwait(false)</code></a></li>
+  <li><a href="#sec-ui-thread-and-configure-await-false" id="toc-sec-ui-thread-and-configure-await-false" class="nav-link" data-scroll-target="#sec-ui-thread-and-configure-await-false">The UI thread and <code>ConfigureAwait(false)</code></a></li>
   <li><a href="#sec-avoiding-async-void" id="toc-sec-avoiding-async-void" class="nav-link" data-scroll-target="#sec-avoiding-async-void">Avoid <code>async void</code></a></li>
   <li><a href="#summary" id="toc-summary" class="nav-link" data-scroll-target="#summary">Summary</a></li>
   </ul>
@@ -324,7 +324,7 @@ window.Quarto = {
     <div>
     <div class="quarto-title-meta-heading">Modified</div>
     <div class="quarto-title-meta-contents">
-      <p class="date-modified">September 2, 2026</p>
+      <p class="date-modified">November 2, 2026</p>
     </div>
   </div>
     
@@ -335,7 +335,7 @@ window.Quarto = {
 </header>
 
 
-<p>In the previous chapter, we learned how to create background work with <code>Task.Run</code> and how to track that work through a <code>Task</code> object. However, we also discovered a significant issue: if we use <code>.Wait()</code> or <code>.Result</code> to retrieve the result, we block the current thread. This takes us right back to the original “freezing” problem we were trying to solve.</p>
+<p>In the previous chapter, we learned how to create background work with <code>Task.Run</code> and how to track that work through a <code>Task</code> object. However, we also discovered a significant issue: if we use <code>.Wait()</code> or <code>.Result</code> to wait for completion or retrieve a result, we block the current thread. This takes us right back to the original “freezing” problem we were trying to solve.</p>
 <p>So, is there a way to wait for a <code>Task</code> to complete <strong>asynchronously</strong>?</p>
 <p>This is exactly what C#’s <code>async</code> and <code>await</code> keywords are designed to solve. They are syntactic sugar provided by the C# compiler, allowing us to express complex asynchronous control flow in a style that looks almost like synchronous code. You could say that <code>async/await</code> is the foundation of modern asynchronous programming in .NET.</p>
 <p>This chapter will help you understand <code>async/await</code> more deeply. By the end, you will be able to:</p>
@@ -465,24 +465,18 @@ window.Quarto = {
 <span id="cb3-30"><a href="#cb3-30" aria-label="30"></a>        <span class="op">}</span></span>
 <span id="cb3-31"><a href="#cb3-31" aria-label="31"></a></span>
 <span id="cb3-32"><a href="#cb3-32" aria-label="32"></a>    state_0<span class="op">:</span></span>
-<span id="cb3-33"><a href="#cb3-33" aria-label="33"></a>        <span class="co">// --- State 0 (resuming after await) ---</span></span>
-<span id="cb3-34"><a href="#cb3-34" aria-label="34"></a>        <span class="co">// Note: before jumping here,</span></span>
-<span id="cb3-35"><a href="#cb3-35" aria-label="35"></a>        <span class="co">// the compiler has already ensured that all</span></span>
-<span id="cb3-36"><a href="#cb3-36" aria-label="36"></a>        <span class="co">// field values, such as _content, have been restored correctly.</span></span>
-<span id="cb3-37"><a href="#cb3-37" aria-label="37"></a>        _state <span class="op">=</span> <span class="op">-</span><span class="dv">1</span><span class="op">;</span> <span class="co">// Restore the default state</span></span>
-<span id="cb3-38"><a href="#cb3-38" aria-label="38"></a>        _content <span class="op">=</span> _awaiter<span class="op">.</span><span class="fu">GetResult</span><span class="op">();</span> <span class="co">// Get the download result</span></span>
-<span id="cb3-39"><a href="#cb3-39" aria-label="39"></a></span>
-<span id="cb3-40"><a href="#cb3-40" aria-label="40"></a>        <span class="dt">int</span> result <span class="op">=</span> _content<span class="op">.</span><span class="fu">Length</span><span class="op">;</span></span>
-<span id="cb3-41"><a href="#cb3-41" aria-label="41"></a>        <span class="co">// Put the result into the Task and finish the state machine</span></span>
-<span id="cb3-42"><a href="#cb3-42" aria-label="42"></a>        <span class="fu">SetResult</span><span class="op">(</span>result<span class="op">);</span></span>
-<span id="cb3-43"><a href="#cb3-43" aria-label="43"></a>    <span class="op">}</span></span>
-<span id="cb3-44"><a href="#cb3-44" aria-label="44"></a><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb3-33"><a href="#cb3-33" aria-label="33"></a>        <span class="co">// --- Obtain the completed operation's result ---</span></span>
+<span id="cb3-34"><a href="#cb3-34" aria-label="34"></a>        <span class="co">// Fields such as _url and _awaiter remain intact across</span></span>
+<span id="cb3-35"><a href="#cb3-35" aria-label="35"></a>        <span class="co">// MoveNext() calls. _content is assigned below.</span></span>
+<span id="cb3-36"><a href="#cb3-36" aria-label="36"></a>        _state <span class="op">=</span> <span class="op">-</span><span class="dv">1</span><span class="op">;</span> <span class="co">// Restore the default state</span></span>
+<span id="cb3-37"><a href="#cb3-37" aria-label="37"></a>        _content <span class="op">=</span> _awaiter<span class="op">.</span><span class="fu">GetResult</span><span class="op">();</span> <span class="co">// Get the download result</span></span>
+<span id="cb3-38"><a href="#cb3-38" aria-label="38"></a></span>
+<span id="cb3-39"><a href="#cb3-39" aria-label="39"></a>        <span class="dt">int</span> result <span class="op">=</span> _content<span class="op">.</span><span class="fu">Length</span><span class="op">;</span></span>
+<span id="cb3-40"><a href="#cb3-40" aria-label="40"></a>        <span class="co">// Put the result into the Task and finish the state machine</span></span>
+<span id="cb3-41"><a href="#cb3-41" aria-label="41"></a>        <span class="fu">SetResult</span><span class="op">(</span>result<span class="op">);</span></span>
+<span id="cb3-42"><a href="#cb3-42" aria-label="42"></a>    <span class="op">}</span></span>
+<span id="cb3-43"><a href="#cb3-43" aria-label="43"></a><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>From this pseudocode, you can see more clearly how an <code>await</code> boundary takes what originally looked like a single sequential method and transforms it into a state machine controlled through <code>_state</code> and <code>goto</code>. This is one key reason <code>async/await</code> can avoid blocking the thread.</p>
-<blockquote class="blockquote">
-<p><strong>Compiler-generated async state machines may eventually become history</strong></p>
-<p>As of this writing, Microsoft released .NET 11 Preview 2 in March 2026. In the release notes for that preview, Microsoft introduced <strong>runtime async</strong>, which moves async machinery management away from compiler-generated state machines and into the .NET runtime itself. Asynchronous code written in C# may eventually benefit in several ways when targeting .NET 11: smaller IL output because the compiler no longer needs to generate huge async state machines, more efficient memory use at runtime, and potentially a more straightforward debugging experience. However, this feature is still in preview and may change.</p>
-<p>For more information, see the official <a href="https://github.com/dotnet/core/blob/main/release-notes/11.0/preview/preview2/runtime.md">.NET 11 Preview 2 Release Notes</a>.</p>
-</blockquote>
 </section>
 </section>
 <section id="sec-waiting-multiple-tasks" class="level2">
@@ -490,11 +484,11 @@ window.Quarto = {
 <p>So far, we have learned how to <code>await</code> a single asynchronous operation. But in real applications, waiting for just one thing at a time is often not enough. We frequently need to run multiple asynchronous operations at once, such as downloading multiple web pages, querying two different databases, or calling several web APIs simultaneously.</p>
 <p>If we <code>await</code> them one after another, execution becomes <strong>sequential</strong>, and we lose the concurrency advantage that asynchrony offers. To make better use of system resources, we should let those operations run concurrently. This section introduces several .NET tools for that purpose.</p>
 <section id="sec-task-whenall" class="level3">
-<h3 class="anchored" data-anchor-id="sec-task-whenall">Marching together: <code>Task.WhenAll</code></h3>
+<h3 class="anchored" data-anchor-id="sec-task-whenall">Waiting for all tasks to finish: <code>Task.WhenAll</code></h3>
 <p><code>Task.WhenAll</code> is the most commonly used method here. It takes a group of <code>Task</code> objects and returns a new <code>Task</code>. That new <code>Task</code> completes only when <strong>all</strong> of the supplied tasks have completed. If the inputs are <code>Task&lt;TResult&gt;</code>, then <code>await Task.WhenAll(...)</code> returns a <code>TResult[]</code> array containing all results.</p>
 <blockquote class="blockquote">
 <p><strong>Note</strong></p>
-<p>When you use <code>Task.WhenAll</code>, if one or more tasks throw exceptions, <code>await</code> will rethrow only the <strong>first</strong> captured exception. If you need to process every exception that occurred, inspect the <code>Exception</code> property of the <code>Task</code> returned by <code>Task.WhenAll</code> instead. It is an <code>AggregateException</code>. We will cover that in Chapter 4.</p>
+<p>When you use <code>Task.WhenAll</code>, if one or more tasks throw exceptions, <code>await</code> will rethrow only <strong>one</strong> of the captured exceptions. If you need to process every exception that occurred, inspect the <code>Exception</code> property of the <code>Task</code> returned by <code>Task.WhenAll</code> instead. It is an <code>AggregateException</code>. We will cover that in Chapter 4.</p>
 </blockquote>
 <p>Let’s first compare “waiting sequentially” with “waiting together.” Assume that downloading each page takes one second:</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode numberSource csharp number-lines code-with-copy"><code class="sourceCode cs"><span id="cb4-1"><a href="#cb4-1" aria-label="1"></a><span class="co">// ✘ Incorrect example:</span></span>
@@ -564,7 +558,7 @@ window.Quarto = {
 <span id="cb5-20"><a href="#cb5-20" aria-label="20"></a>    <span class="co">// unnecessarily.</span></span>
 <span id="cb5-21"><a href="#cb5-21" aria-label="21"></a>    cts<span class="op">.</span><span class="fu">Cancel</span><span class="op">();</span></span>
 <span id="cb5-22"><a href="#cb5-22" aria-label="22"></a></span>
-<span id="cb5-23"><a href="#cb5-23" aria-label="23"></a>    <span class="co">// The download finished first, so return the result.</span></span>
+<span id="cb5-23"><a href="#cb5-23" aria-label="23"></a>    <span class="co">// Return the content or propagate the download error.</span></span>
 <span id="cb5-24"><a href="#cb5-24" aria-label="24"></a>    <span class="kw">return</span> await downloadTask<span class="op">;</span></span>
 <span id="cb5-25"><a href="#cb5-25" aria-label="25"></a><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>The key point is that <code>Task.WhenAny</code> returns the task that completed first, not the download result itself. After confirming that <code>downloadTask</code> completed first, we still need to <code>await downloadTask</code> to obtain the downloaded content or let any exception from the download surface normally.</p>
@@ -575,11 +569,11 @@ window.Quarto = {
 <section id="sec-task-wheneach" class="level3">
 <h3 class="anchored" data-anchor-id="sec-task-wheneach">Processing tasks as they complete: <code>Task.WhenEach</code> (.NET 9)</h3>
 <p>Besides “waiting for everything” and “taking the first one,” there is another common requirement: starting multiple asynchronous operations and then <strong>processing each one as soon as it completes</strong> (such as updating a UI progress indicator), instead of waiting for all of them to finish.</p>
-<p>Before .NET 9, implementing this pattern usually meant writing a <code>while</code> loop around <code>Task.WhenAny</code> and repeatedly removing completed tasks from a task list. This code was verbose, easy to get wrong, and had a time complexity of <span class="math inline">\(O(N^2)\)</span>.</p>
+<p>Before .NET 9, implementing this pattern usually meant writing a <code>while</code> loop around <code>Task.WhenAny</code> and repeatedly removing completed tasks from a task list. This code was verbose and easy to get wrong; repeatedly scanning and removing tasks from a list could incur <span class="math inline">\(O(N^2)\)</span> bookkeeping overhead.</p>
 <blockquote class="blockquote">
 <p><strong>Why is a <code>Task.WhenAny</code> loop <span class="math inline">\(O(N^2)\)</span>?</strong></p>
 <p>Suppose you have N tasks. Each time you call <code>Task.WhenAny(tasks)</code>, it internally needs to register callbacks for every task in the list, which costs <span class="math inline">\(O(N)\)</span> time. Then, when you remove the completed task from a <code>List&lt;Task&gt;</code>, that removal also costs <span class="math inline">\(O(N)\)</span> because array elements may need to be shifted.</p>
-<p>The first round costs <span class="math inline">\(O(N)\)</span>, the second costs <span class="math inline">\(O(N-1)\)</span>, and so on until the last one. By the arithmetic-series formula, the total cost lands at <span class="math inline">\(O(N^2)\)</span>. To make that concrete, if you have 1,000 tasks, the <code>WhenAny</code>-loop style takes roughly 500,000 operations (<code>1000 * 999 / 2</code>), while <code>WhenEach</code> needs only 1,000. Once the number of tasks gets large, for example when a server processes thousands of concurrent requests, the performance of the <code>WhenAny</code> loop can degrade sharply.</p>
+<p>In a simplified model, repeatedly scanning the remaining tasks costs <span class="math inline">\(O(N)\)</span>, then <span class="math inline">\(O(N-1)\)</span>, and so on. The sum is <span class="math inline">\(N(N+1)/2\)</span>, so this loop can incur <span class="math inline">\(O(N^2)\)</span> bookkeeping overhead. <code>Task.WhenEach</code> avoids repeatedly scanning and removing tasks from a shrinking list, using <span class="math inline">\(O(N)\)</span> bookkeeping overall. These bounds describe task-management overhead, not the time taken by the tasks themselves; they do not predict an exact operation count or speedup.</p>
 </blockquote>
 <p>.NET 9 introduced <code>Task.WhenEach</code>. If the input is <code>Task&lt;TResult&gt;</code>, it returns <code>IAsyncEnumerable&lt;Task&lt;TResult&gt;&gt;</code>. If the input is non-generic <code>Task</code>, it returns <code>IAsyncEnumerable&lt;Task&gt;</code>. That means we can directly use <code>await foreach</code> to process each completed task one by one. The syntax is cleaner, and the underlying time complexity is optimized down to <span class="math inline">\(O(N)\)</span>.</p>
 <p>Here is what it looks like in practice:</p>
@@ -624,7 +618,7 @@ window.Quarto = {
 <h2 class="anchored" data-anchor-id="sec-control-flow-and-synchronization-context">Where control flow resumes: the role of <code>SynchronizationContext</code></h2>
 <p>After understanding how <code>await</code> pauses and resumes execution, there is one more important detail to examine: after the <code>Task</code> completes, <strong>which thread</strong> will the code after <code>await</code> resume on?</p>
 <p>The answer is not fixed. It depends on whether a <strong><code>SynchronizationContext</code></strong> exists at that moment.</p>
-<p><code>SynchronizationContext</code> is an abstract class. You can think of it as a scheduler that knows how to queue code onto a particular thread for execution. Before <code>await</code> pauses execution and hands control back to the caller, it captures the current <code>SynchronizationContext</code> and stores it for later use.</p>
+<p><code>SynchronizationContext</code> is a class that provides an abstraction for dispatching work (callbacks) to a particular execution environment. You can think of it as a messenger or dispatcher, but it differs from <code>TaskScheduler</code>, which schedules tasks; its target is not necessarily a fixed thread, either. When we use a plain <code>await task</code> and <code>task</code> has not yet completed, requiring execution to pause, the system first captures the current <code>SynchronizationContext</code>, if one is available, and keeps it for dispatching the subsequent code when the operation completes.</p>
 <p>For an analogy, consider a UI application. The UI thread is like a restaurant’s front-desk manager, the only person allowed to operate the cash register and serve customers directly. After asking the kitchen to prepare an order (starting an asynchronous operation), the manager still needs to return to the front desk.</p>
 <p>The <code>SynchronizationContext</code> acts like a reliable messenger: it ensures that once the kitchen finishes the prep work, any follow-up action (such as ringing up a sale or updating the UI) is scheduled back to the front-desk manager instead of letting someone from the kitchen handle the register directly.</p>
 <div class="quarto-figure quarto-figure-center">
@@ -640,7 +634,7 @@ window.Quarto = {
 </ul>
 <blockquote class="blockquote">
 <p><strong>Note</strong></p>
-<p>In ASP.NET Core, Microsoft intentionally did not include a <code>SynchronizationContext</code>. This architectural change eliminated the common <code>context switch</code> cost and many deadlock problems from ASP.NET 4.x. It is also one of the reasons ASP.NET Core achieved such a significant performance improvement. So in ASP.NET Core projects, <code>ConfigureAwait(false)</code> is no longer technically necessary, because there is no context to switch back to. Even so, many libraries still use it so they behave correctly across different environments.</p>
+<p>ASP.NET Core has no custom <code>SynchronizationContext</code> by default, so the code after <code>await</code> does not need to be dispatched back to the original request environment. This also avoids the kind of deadlock found in classic ASP.NET where synchronous waiting blocks the subsequent code from returning to that environment. It does not mean that all deadlocks or thread switches disappear. Therefore, in ordinary ASP.NET Core applications, you usually do not need to add <code>ConfigureAwait(false)</code>. However, general-purpose libraries may be called by UI applications or other code with a custom scheduling environment, so you should still consider using it in those libraries.</p>
 </blockquote>
 </section>
 <section id="sec-async-or-task-run" class="level2">
@@ -663,7 +657,7 @@ window.Quarto = {
 <p>This is not only unnecessary but usually harmful. It adds an extra scheduling step and an extra thread switch for no benefit. The original asynchronous I/O API already knows how to release the thread while waiting. There is no reason to offload it to the thread pool first. A simple rule of thumb is:</p>
 <ul>
 <li>The goal of <code>async/await</code> is <strong>asynchrony</strong>, which is about efficient waiting for I/O.</li>
-<li>The goal of <code>Task.Run</code> is <strong>parallelism</strong>, which is about making full use of CPU computation.</li>
+<li>The primary role of <code>Task.Run</code> is <strong>offloading</strong>: handing CPU-bound work to the thread pool so it does not occupy the UI thread. A single call does not automatically split a computation across multiple cores. To parallelize that computation, consider partitioning it or using tools such as <code>Parallel</code> or PLINQ.</li>
 </ul>
 </blockquote>
 <p>Another common misuse is performing CPU-intensive work directly inside an <code>async</code> method in a UI application instead of offloading it to <code>Task.Run</code>. That causes the UI thread to stay occupied during the calculation, which freezes the interface. Here is the incorrect approach in a WPF-style example:</p>
@@ -698,12 +692,12 @@ window.Quarto = {
 <p>This <code>Task.Run</code> technique is appropriate for UI applications, but <strong>not for ASP.NET Core Web APIs</strong>. In ASP.NET Core, the thread handling an HTTP request is already a thread pool thread. Using <code>Task.Run</code> simply moves CPU work from one thread pool thread to another. The total number of occupied threads does not decrease, and you introduce extra scheduling and thread-switching overhead. If the server has CPU-heavy work to process, a better approach is to consider background services, message queues, or similar mechanisms instead.</p>
 <p><strong>Further reading:</strong> <a href="https://learn.microsoft.com/en-us/aspnet/core/fundamentals/best-practices">ASP.NET Core Best Practices</a></p>
 </blockquote>
-<p>Once that boundary is clear, it becomes much easier to understand why <code>await</code> on an operation can avoid blocking the UI thread: because during the wait for a <strong>genuine asynchronous I/O or timer</strong> to complete, there simply does not need to be a thread blocked in place. (By contrast, if you call an API that is simulated using a synchronous path, it might still occupy a thread.) With that in mind, let’s move on to <code>ConfigureAwait</code>.</p>
+<p>Once that boundary is clear, it becomes much easier to understand why <code>await</code> on an operation can avoid blocking the UI thread: because during the wait for a <strong>genuinely asynchronous I/O operation or timer</strong> to complete, there simply does not need to be a thread blocked in place. (By contrast, if you call an API that implements an asynchronous interface over synchronous operations, it might still occupy a thread.) With that in mind, let’s move on to <code>ConfigureAwait</code>.</p>
 </section>
 <section id="sec-ui-thread-and-configure-await-false" class="level2">
-<h2 class="anchored" data-anchor-id="sec-ui-thread-and-configure-await-false">The importance of the UI thread and <code>ConfigureAwait(false)</code></h2>
+<h2 class="anchored" data-anchor-id="sec-ui-thread-and-configure-await-false">The UI thread and <code>ConfigureAwait(false)</code></h2>
 <p>In UI applications, <code>await</code> returns the continuation to the original UI thread by default, and that is useful when the code afterward needs to update the UI. But what if the code after <code>await</code> does not need to touch UI controls and is just doing some computation or writing data to a file?</p>
-<p>In that case, forcing the continuation back onto the UI thread is unnecessary and can become a performance bottleneck. Worse, if used carelessly, it can even lead to a <strong>deadlock</strong>.</p>
+<p>In that case, forcing the continuation back onto the UI thread is unnecessary and can become a performance bottleneck. If the caller blocks the UI thread with <code>.Result</code> or <code>.Wait()</code> while the continuation needs that same UI context, a <strong>deadlock</strong> can occur.</p>
 <blockquote class="blockquote">
 <p><strong>Why does a UI deadlock happen?</strong></p>
 <p>Imagine a very common mistake. On the UI thread, such as inside a Windows Forms or WPF button-click handler, you call an asynchronous method, but for convenience, you use <code>.Result</code> or <code>.Wait()</code> to “wait synchronously” for it to finish.</p>
@@ -730,7 +724,7 @@ window.Quarto = {
 <span id="cb9-3"><a href="#cb9-3" aria-label="3"></a><span class="op">{</span></span>
 <span id="cb9-4"><a href="#cb9-4" aria-label="4"></a>    <span class="kw">static</span> <span class="kw">readonly</span> HttpClient httpClient <span class="op">=</span> <span class="kw">new</span> <span class="fu">HttpClient</span><span class="op">();</span></span>
 <span id="cb9-5"><a href="#cb9-5" aria-label="5"></a></span>
-<span id="cb9-6"><a href="#cb9-6" aria-label="6"></a>    <span class="kw">public</span> async Task<span class="op">&lt;</span>JsonNode<span class="op">&gt;</span> <span class="fu">GetDataFromApiAsync</span><span class="op">(</span><span class="dt">string</span> url<span class="op">)</span></span>
+<span id="cb9-6"><a href="#cb9-6" aria-label="6"></a>    <span class="kw">public</span> async Task<span class="op">&lt;</span>JsonNode<span class="op">?&gt;</span> <span class="fu">GetDataFromApiAsync</span><span class="op">(</span><span class="dt">string</span> url<span class="op">)</span></span>
 <span id="cb9-7"><a href="#cb9-7" aria-label="7"></a>    <span class="op">{</span></span>
 <span id="cb9-8"><a href="#cb9-8" aria-label="8"></a>        <span class="co">// 1. Start the asynchronous download</span></span>
 <span id="cb9-9"><a href="#cb9-9" aria-label="9"></a>        <span class="dt">string</span> json <span class="op">=</span></span>
@@ -743,7 +737,7 @@ window.Quarto = {
 <span id="cb9-16"><a href="#cb9-16" aria-label="16"></a>        <span class="kw">return</span> JsonNode<span class="op">.</span><span class="fu">Parse</span><span class="op">(</span>json<span class="op">);</span></span>
 <span id="cb9-17"><a href="#cb9-17" aria-label="17"></a>    <span class="op">}</span></span>
 <span id="cb9-18"><a href="#cb9-18" aria-label="18"></a><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>Using <code>ConfigureAwait(false)</code> is usually recommended when writing a reusable class library. When writing a library, you do not know what kinds of applications will eventually use it. By specifying <code>ConfigureAwait(false)</code> explicitly, you can often avoid unnecessary <code>context switch</code> overhead and reduce the risk of deadlock scenarios.</p>
+<p>Using <code>ConfigureAwait(false)</code> is usually recommended when writing a reusable class library. When writing a library, you do not know what kinds of applications will eventually use it. By specifying <code>ConfigureAwait(false)</code> explicitly, you can often avoid unnecessary continuation-dispatch overhead and reduce the risk of deadlock scenarios.</p>
 <blockquote class="blockquote">
 <p><strong>Note</strong></p>
 <p>If you are writing code that does not need to get back to the original context, especially in a class library that will be shared across projects, you should consider using <code>.ConfigureAwait(false)</code>. But if the continuation needs to interact with the UI, access a specific request context, or otherwise depend on the caller’s environment, then you should not apply it blindly.</p>

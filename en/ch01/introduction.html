@@ -305,7 +305,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     <div>
     <div class="quarto-title-meta-heading">Modified</div>
     <div class="quarto-title-meta-contents">
-      <p class="date-modified">September 11, 2026</p>
+      <p class="date-modified">November 1, 2026</p>
     </div>
   </div>
     
@@ -316,7 +316,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </header>
 
 
-<p>This first chapter takes an approachable path. Whether or not you have worked with threads and asynchronous programming before, the goal is to help you come away with a clear set of core ideas for the chapters ahead.</p>
+<p>This first chapter starts with an accessible introduction. Whether or not you have worked with threads and asynchronous programming before, the goal is to help you come away with a clear set of core ideas for the chapters ahead.</p>
 <section id="why-do-programs-need-to-handle-multiple-things-at-once" class="level2">
 <h2 class="anchored" data-anchor-id="why-do-programs-need-to-handle-multiple-things-at-once">Why do programs need to handle multiple things at once?</h2>
 <p>Have you ever clicked a button in a desktop application and watched the window go blank while the mouse cursor kept spinning? Or visited a busy shopping site and found that the page loaded painfully slowly or even timed out altogether?</p>
@@ -326,7 +326,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <p><img src="images/spinning-problem.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:85.0%"></p>
 </figure>
 </div>
-<p>To make this idea more concrete, let’s start with an analogy: a pizza shop. Imagine that we are running this shop together, starting with its simplest operating model and then gradually improving its efficiency. As we follow that journey, we will naturally run into two core ideas in C# programming: <strong>multithreading</strong> and <strong>asynchronous programming</strong>.</p>
+<p>To see how a program can handle waiting and manage multiple tasks at once, let’s start with an analogy: a pizza shop. Imagine that we are running this shop together, starting with its simplest operating model and then gradually improving its efficiency. As we follow that journey, we will naturally run into two core ideas in C# programming: <strong>multithreading</strong> and <strong>asynchronous programming</strong>.</p>
 <section id="learning-path-for-this-chapter" class="level3">
 <h3 class="anchored" data-anchor-id="learning-path-for-this-chapter">Learning path for this chapter</h3>
 <p>We will use the pizza-shop analogy to look at three stages:</p>
@@ -485,8 +485,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <h3 class="anchored" data-anchor-id="concurrency-vs.-parallelism">Concurrency vs.&nbsp;parallelism</h3>
 <p>Before we look at more code, let’s clarify an important distinction: concurrency and parallelism are not the same thing.</p>
 <ul>
-<li><strong>concurrency</strong> means the ability to <strong>manage</strong> multiple tasks. In our pizza shop, imagine just <strong>one</strong> chef switching back and forth among several orders. The key is that while one task is waiting, the chef can do something else instead of standing idle. The tasks overlap in time, but they are not necessarily running at the exact same instant. This is mainly about the <strong>structure</strong> of the system.</li>
-<li><strong>parallelism</strong> means <strong>executing</strong> multiple tasks at the same time. In the computing world, that requires multiple CPU cores. In our pizza shop, it means we really did hire several chefs, each working on a pizza simultaneously at a separate workstation. This is mainly about the <strong>execution</strong> model.</li>
+<li><strong>Concurrency</strong> means the ability to <strong>manage</strong> multiple tasks. In our pizza shop, imagine just <strong>one</strong> chef switching back and forth among several orders. The key is that while one task is waiting, the chef can do something else instead of standing idle. The tasks overlap in time, but they are not necessarily running at the exact same instant. This is mainly about the <strong>structure</strong> of the system.</li>
+<li><strong>Parallelism</strong> means <strong>executing</strong> multiple tasks at the same time. In the computing world, that requires multiple CPU cores. In our pizza shop, it means we really did hire several chefs, each working on a pizza simultaneously at a separate workstation. This is mainly about the <strong>execution</strong> model.</li>
 </ul>
 <p>Multithreading can achieve concurrency on a single core, and it can also use multiple cores to achieve parallelism.</p>
 <div class="quarto-figure quarto-figure-center">
@@ -495,7 +495,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </figure>
 </div>
 <p>With that distinction in place, the next code example becomes much easier to read. It shows the workflow of several chefs, representing multiple threads:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode numberSource csharp number-lines code-with-copy"><code class="sourceCode cs"><span id="cb4-1"><a href="#cb4-1" aria-label="1"></a><span class="co">// Stage 2: more flexible multitasking chefs (multithreading)</span></span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode numberSource csharp number-lines code-with-copy"><code class="sourceCode cs"><span id="cb4-1"><a href="#cb4-1" aria-label="1"></a><span class="co">// Stage 2: multiple chefs working concurrently (multithreading)</span></span>
 <span id="cb4-2"><a href="#cb4-2" aria-label="2"></a><span class="co">// Demonstrates concurrent work with multiple threads</span></span>
 <span id="cb4-3"><a href="#cb4-3" aria-label="3"></a></span>
 <span id="cb4-4"><a href="#cb4-4" aria-label="4"></a><span class="kw">using</span> System<span class="op">.</span><span class="fu">Diagnostics</span><span class="op">;</span></span>
@@ -573,7 +573,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <p>While this model clearly improves efficiency, it also introduces new complexity. In this example, the most direct benefit is that it <strong>reduces the overall completion time</strong>. Even though each chef is still blocked during <code>Thread.Sleep</code>, the waiting time for the three pizzas can overlap because we have several chefs working at once. As a result, the total elapsed time goes down. If the work itself is CPU-bound and the machine has multiple CPU cores, multithreading can also further improve CPU utilization and overall throughput.</p>
 <p>The downsides include the following:</p>
 <ul>
-<li><strong>The cost of <code>context switching</code></strong>. Switching between tasks is not free. A chef has to put down the tools for pizza A, wash up, and pick up the tools for pizza B. This switching takes time and effort. In software, when the operating system switches threads, it must save the current state and load a new one, which also adds overhead.</li>
+<li><strong>The cost of context switching</strong>. Switching between tasks is not free. A chef has to put down the tools for pizza A, wash up, and pick up the tools for pizza B. This switching takes time and effort. In software, when the operating system switches threads, it must save the current state and load a new one, which also adds overhead.</li>
 <li><strong>Synchronization issues</strong>. For example, if several chefs need the only sauce ladle at the same time, a conflict arises. In software, that kind of conflict leads to <strong>race conditions</strong>. Worse still, it can also lead to <strong>deadlocks</strong>. Imagine chef A holding the only sauce ladle while waiting for chef B to finish with the only cheese grater. At the same time, chef B is holding the cheese grater while waiting for chef A to give up the ladle. Both chefs are stuck waiting on each other, and the whole program freezes with them.</li>
 </ul>
 <div class="quarto-figure quarto-figure-center">
@@ -593,7 +593,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <h2 class="anchored" data-anchor-id="stage-3-the-super-efficient-chef">Stage 3: the super-efficient chef</h2>
 <p><strong>Key idea:</strong> asynchronous programming</p>
 <p>The pizza shop now gets a “super chef,” whose working style is strikingly similar to <strong>asynchronous programming</strong>.</p>
-<p>When this chef puts a pizza into the oven, he neither stands there waiting nor does he immediately start making another pizza. Instead, he delegates the time-consuming job of “baking the pizza” to the oven and <strong>frees himself up completely</strong> to do other work, such as answering phone orders at the front counter or helping customers. He can do this because the oven is set up to “ding!” when the pizza is ready. This is our <strong>callback notification</strong>. When he hears it, he can pause what he is currently doing and come back to handle the finished pizza.</p>
+<p>When this chef puts a pizza into the oven, he neither stands there waiting nor immediately starts making another pizza. Instead, he delegates the time-consuming job of “baking the pizza” to the oven and <strong>frees himself up completely</strong> to do other work, such as answering phone orders at the front counter or helping customers. He can do this because the oven is set up to “ding!” when the pizza is ready. This is our <strong>callback notification</strong>. When he hears it, he can pause what he is currently doing and come back to handle the finished pizza.</p>
 <div class="quarto-figure quarto-figure-center">
 <figure class="figure">
 <p><img src="images/mode-3-non-blocking-chef-en.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:95.0%"></p>
@@ -604,7 +604,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <p><strong>Note</strong></p>
 <p>In the next example, you will see unfamiliar keywords such as <code>async</code>, <code>await</code>, and <code>Task</code>. Do not worry if you do not understand every detail right away. On this first pass, just focus on one thing: while the program is waiting, is the thread really being released?</p>
 <p>Also keep this in mind: <code>async/await</code> excels at avoiding thread blocking while waiting for I/O. It does not automatically make CPU work run faster.</p>
-<p>One more important detail: when you call an <code>async</code> method, its body first keeps running on the <strong>current</strong> thread until it reaches the first <code>await</code> that is not already complete. So an <code>async</code> method does not mean “start on a new thread immediately.” The real point is that when waiting is needed, the thread is returned first and the rest of the work resumes later.</p>
+<p>One more important detail: when you call an <code>async</code> method, its body first keeps running on the <strong>current</strong> thread until it reaches the first <code>await</code> that is not already complete. So an <code>async</code> method does not mean “start on a new thread immediately.” When it awaits an incomplete operation, the method suspends and returns control to its caller; the remaining work resumes later.</p>
 </blockquote>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode numberSource csharp number-lines code-with-copy"><code class="sourceCode cs"><span id="cb6-1"><a href="#cb6-1" aria-label="1"></a><span class="co">// Stage 3: the super-efficient smart chef (asynchronous programming)</span></span>
 <span id="cb6-2"><a href="#cb6-2" aria-label="2"></a><span class="co">// Demonstrates how async/await releases the thread</span></span>
@@ -686,15 +686,15 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb7-10"><a href="#cb7-10" aria-label="10"></a>[Chef 7] Ding! Pizza 2 is ready, coming back to take it out.</span>
 <span id="cb7-11"><a href="#cb7-11" aria-label="11"></a>All pizzas are ready. Total time: 2530 ms</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>Why do the chef numbers keep changing?</p>
-<p>If you look closely at the output above, you will notice that the chef number, which is the thread ID, can change between different stages of the same pizza. For example, pizza 1 might start on chef 1, but after the dough has risen, chef 5 might continue and put it into the oven.</p>
+<p>If you look closely at the output above, you will notice that the chef number, which is the thread ID, can change between different stages of the same pizza. In this output, for example, Chef 1 starts pizza 1, but after the dough rises, Chef 5 takes over and puts it into the oven.</p>
 <p>The reverse is also true. After different <code>await</code> points, the same chef may end up continuing different pizzas. This happens because each chunk of work that resumes after a wait is treated as its own schedulable unit. The thread pool only cares about which thread is available and which continuation is ready to run; it does not remember which pizza that thread was handling before.</p>
-<p>More specifically, in a <strong>Console app</strong>, once execution reaches an <code>await</code>, such as waiting for the dough or the oven timer, the method pauses and yields control instead of holding on to the current thread. When the wait finishes, the continuation is usually picked up by <strong>any available thread</strong> from the thread pool, though it may occasionally be the same one. That is why the thread ID may change or stay the same. This is where asynchrony is flexible: the work is not tied to one specific thread. In a desktop application with a UI thread, the continuation usually returns to the original UI synchronization environment (<code>SynchronizationContext</code>), so it often looks as though the same dedicated chef handles everything from start to finish. We will examine that in more detail in later chapters.</p>
+<p>More specifically, in a <strong>Console app</strong>, once execution reaches an <code>await</code>, such as waiting for the dough or the oven timer, the method pauses and yields control instead of holding on to the current thread. When the wait finishes, the continuation is usually picked up by <strong>any available thread</strong> from the thread pool, though it may occasionally be the same one. That is why the thread ID may change or stay the same. This is where asynchrony is flexible: the work is not tied to one specific thread. In a desktop application with a UI thread, the continuation usually returns to the original UI synchronization context (<code>SynchronizationContext</code>), so it often looks as though the same dedicated chef handles everything from start to finish. We will examine that in more detail in later chapters.</p>
 <section id="sec-async-key-not-blocking-thread" class="level3">
 <h3 class="anchored" data-anchor-id="sec-async-key-not-blocking-thread">The key to asynchrony: do not block the thread</h3>
 <p>The most fundamental difference between asynchrony and multithreading lies in how they treat the <strong>thread</strong>, which is our chef:</p>
 <ul>
-<li><strong>Multithreading (stage 2)</strong>: in this example, each pizza is tied to its own chef (thread). Even while the oven is baking, that chef is still occupied. Other chefs can continue working on other pizzas, so total time goes down, but thread cost goes up.</li>
-<li><strong>Asynchrony (stage 3)</strong>: the chef (thread) hands the baking work off to the oven and is then free to move on. He can handle something else, and when the oven rings, the runtime arranges for the continuation to resume execution.</li>
+<li><strong>Multithreading (stage 2)</strong>: In this example, each pizza is tied to its own chef (thread). Even while the oven is baking, that chef is still occupied. Other chefs can continue working on other pizzas, so total time goes down, but thread cost goes up.</li>
+<li><strong>Asynchrony (stage 3)</strong>: The chef (thread) hands the baking work off to the oven and is then free to move on. He can handle something else, and when the oven rings, the runtime arranges for the continuation to resume execution.</li>
 </ul>
 <p>In other words, the asynchronous model uses the chef’s time more effectively. When a thread encounters an I/O operation that requires waiting, such as file access or a network request, it does not stay blocked in place. Instead, the system can schedule it to do other work. That often improves both throughput and responsiveness.</p>
 <p>But there is an important boundary to remember. “Releasing the thread” means not occupying it during waits for I/O or timers. If the work requires actual CPU computation, such as image processing, encryption, or data transformation, <code>async/await</code> does not magically make it non-blocking. That kind of work still consumes CPU time. It is usually handled with tools such as <code>Task.Run</code>, <code>Parallel</code>, or other parallelism techniques.</p>
@@ -704,7 +704,11 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <p><strong>Key idea:</strong> callback hell</p>
 <p>Before C# introduced <code>async/await</code>, implementing this efficient asynchronous model was quite difficult. It was like asking our super chef to carry around a messy notebook filled with “if … then …” instructions:</p>
 <blockquote class="blockquote">
-<p>“If the phone rings, write down the order details, then turn to page 5 of the notebook.” “If the oven rings, put down the phone, take out the pizza, then turn to page 8.” “If the delivery driver comes back, then…”</p>
+<ul>
+<li>“If the phone rings, write down the order details, then turn to page 5 of the notebook.”</li>
+<li>“If the oven rings, put down the phone, take out the pizza, then turn to page 8.”</li>
+<li>“If the delivery driver comes back, then…”</li>
+</ul>
 </blockquote>
 <p>In callback-based code, the logical flow gets fragmented into scattered pieces. This is known as <strong>callback hell</strong>, and it makes code hard to read, debug, and maintain.</p>
 <div class="quarto-figure quarto-figure-center">
@@ -724,13 +728,13 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <ul>
 <li><strong>The <code>async</code> keyword</strong>
 <ul>
-<li><strong>Analogy</strong>: it is like marking the cover of the recipe book with the words “magic recipe.” That mark does not change the behavior by itself, but it is essential.</li>
-<li><strong>What it does</strong>: it serves two main purposes. First, it allows the method to use the <code>await</code> keyword. Second, it tells the compiler to transform the entire method into a sophisticated <strong>state machine</strong> that can manage the asynchronous workflow behind the scenes. That involves some lower-level compiler magic, which we will uncover gradually in later chapters. For now, it is enough to think of it as a mechanism that automatically remembers “which step we were on.”</li>
+<li><strong>Analogy</strong>: It is like marking the cover of the recipe book with the words “magic recipe.” That mark does not change the behavior by itself, but it is essential.</li>
+<li><strong>What it does</strong>: It serves two main purposes. First, it allows the method to use the <code>await</code> keyword. Second, it tells the compiler to transform the entire method into a sophisticated <strong>state machine</strong> that can manage the asynchronous workflow behind the scenes. That involves some lower-level compiler magic, which we will uncover gradually in later chapters. For now, it is enough to think of it as a mechanism that automatically remembers “which step we were on.”</li>
 </ul></li>
 <li><strong>The <code>await</code> keyword</strong>
 <ul>
-<li><strong>Analogy</strong>: this is the most important instruction in the magic recipe. When the chef reads a line such as <code>await oven.BakeAsync()</code>, he first checks whether the oven’s work is already done. If not, he gives up control and goes off to do something completely different, such as serving other customers, instead of standing there waiting. If the work is already complete, he can move directly to the next step.</li>
-<li><strong>What it does</strong>: <code>await</code> first checks whether the operation it is waiting on has already completed. If not, <code>await</code> does not block the current thread. Instead, it pauses the method and registers the rest of that method as a <strong>continuation</strong>. Later, when the operation completes, the state machine generated by the compiler for the <code>async</code> method can resume execution at the right time. If the awaited work is already complete from the start, the result is obtained immediately and execution continues without pausing the method. That is why asynchronous code can look like straightforward synchronous code while still avoiding thread blocking during non-blocking waits.</li>
+<li><strong>Analogy</strong>: This is the most important instruction in the magic recipe. When the chef reads a line such as <code>await oven.BakeAsync()</code>, he first checks whether the oven’s work is already done. If not, he gives up control and goes off to do something completely different, such as serving other customers, instead of standing there waiting. If the work is already complete, he can move directly to the next step.</li>
+<li><strong>What it does</strong>: <code>await</code> first checks whether the operation it is waiting on has already completed. If not, <code>await</code> does not block the current thread. Instead, it pauses the method and registers the rest of that method as a <strong>continuation</strong>. Later, when the operation completes, the state machine generated by the compiler for the <code>async</code> method can resume execution at the right time. If the awaited work is already complete from the start, the result is obtained immediately and execution continues without pausing the method. That is why asynchronous code can look like straightforward synchronous code while still avoiding blocking the calling thread while awaiting incomplete asynchronous operations.</li>
 </ul></li>
 </ul>
 </section>
@@ -738,9 +742,9 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <h3 class="anchored" data-anchor-id="sec-behind-the-scenes-task-object">The unsung hero: the <code>Task</code> object</h3>
 <p>In the pizza-shop analogy, <code>await</code> is not waiting for the result itself. It waits for a <code>Task</code> object representing work that will complete in the future:</p>
 <ul>
-<li><strong>Analogy for <code>Task</code></strong>: when the chef starts an asynchronous operation, such as <code>BakeAsync()</code>, he does not immediately receive a finished pizza. Instead, he gets an “<strong>order receipt</strong>.” That receipt is the <code>Task</code> object. It represents “work that will complete in the future,” often described by terms such as <strong>a future</strong> or <strong>a promise</strong>.</li>
-<li><strong>Analogy for <code>Task&lt;T&gt;</code></strong>: if the work will eventually produce a result, such as a finished pizza, then the chef receives a receipt that can later be <strong>exchanged for a pizza</strong>. That is <code>Task&lt;Pizza&gt;</code>.</li>
-<li><strong>What <code>await</code> does</strong>: the core job of <code>await</code> is to wait for that “receipt” to be redeemed without blocking. You can think of it as the chef handing the receipt to the system and then turning away to do something else. The system’s “magic” is that when the order is ready, it taps the chef on the shoulder and tells him to come back to exactly where he left off. If the receipt is a <code>Task&lt;Pizza&gt;</code>, then <code>await</code> is the step that finally unwraps the receipt and gives you the hot <code>Pizza</code> inside.</li>
+<li><strong>Analogy for <code>Task</code></strong>: When the chef starts an asynchronous operation, such as <code>BakeAsync()</code>, he does not immediately receive a finished pizza. Instead, he gets an “<strong>order receipt</strong>.” That receipt is the <code>Task</code> object. It represents “work that will complete in the future,” often described by terms such as <strong>a future</strong> or <strong>a promise</strong>.</li>
+<li><strong>Analogy for <code>Task&lt;T&gt;</code></strong>: If the work will eventually produce a result, such as a finished pizza, then the chef receives a receipt that can later be <strong>exchanged for a pizza</strong>. That is <code>Task&lt;Pizza&gt;</code>.</li>
+<li><strong>What <code>await</code> does</strong>: The core job of <code>await</code> is to wait for that “receipt” to be redeemed without blocking. You can think of it as the chef handing the receipt to the system and then turning away to do something else. The system’s “magic” is that when the order is ready, it taps the chef on the shoulder and tells him to come back to exactly where he left off. If the receipt is a <code>Task&lt;Pizza&gt;</code>, then <code>await</code> is the step that lets you redeem that receipt for the finished <code>Pizza</code>.</li>
 </ul>
 <div class="quarto-figure quarto-figure-center">
 <figure class="figure">
@@ -789,7 +793,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </tr>
 </tbody>
 </table>
-<p>One reminder: this table describes common tendencies, not universal rules. In practice, the key question is whether the bottleneck is CPU-bound or I/O-bound, and whether you need to avoid occupying the current thread. In fact, CPU-bound work can also be offloaded to background threads inside an <code>async/await</code> flow with <code>Task.Run</code>. We will explore that more in chapter 3.</p>
+<p>One reminder: this table describes common tendencies, not universal rules. In practice, the key question is whether the bottleneck is CPU-bound or I/O-bound, and whether you need to avoid occupying the current thread. In fact, CPU-bound work can also be offloaded to background threads inside an <code>async/await</code> flow with <code>Task.Run</code>. We will explore that more in Chapter 3.</p>
 </section>
 <section id="sec-next-steps" class="level2">
 <h2 class="anchored" data-anchor-id="sec-next-steps">Next step</h2>

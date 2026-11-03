@@ -296,7 +296,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     <div>
     <div class="quarto-title-meta-heading">更新日期</div>
     <div class="quarto-title-meta-contents">
-      <p class="date-modified">2026-09-06</p>
+      <p class="date-modified">2026-11-02</p>
     </div>
   </div>
     
@@ -337,7 +337,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <p>在接下來的範例中，你會頻繁看到兩個名詞：</p>
 <ul>
 <li><strong>主執行緒 (main thread)</strong>：當應用程式啟動時，作業系統配給這支程式的第一個（也是預設的）執行緒。如果主執行緒被卡住（阻塞），整個程式可能就會沒有反應。</li>
-<li><strong>工作執行緒 (worker thread)</strong>：除了主執行緒以外，其他用來執行工作的執行緒都可以先這樣泛稱。它們可能是我們額外建立的執行緒，也可能是向 <code>ThreadPool</code> 借來的執行緒。至於它在 .NET 生命週期上究竟屬於「前景執行緒」還是「背景執行緒」，我們會在本章後段再精確說明。</li>
+<li><strong>工作執行緒 (worker thread)</strong>：除了主執行緒以外，其他用來執行工作的執行緒都可以先這樣泛稱。它們可能是我們額外建立的執行緒，也可能是向 <code>ThreadPool</code> 借來的執行緒。至於它屬於「前景執行緒」還是「背景執行緒」，以及這如何影響應用程式的生命週期，我們會在本章後段再精確說明。</li>
 </ul>
 </blockquote>
 <section id="sec-direct-thread-creation-thread-start" class="level3">
@@ -526,7 +526,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <p>為了讓 <code>await</code> 關鍵字能在程式的進入點（<code>Main</code> 方法）中使用，你需要確保專案設定正確。</p>
 <ul>
 <li><strong>現代 .NET 的預設 Console 專案範本：</strong> 當你建立新的主控台應用程式時，專案預設會使用「<a href="https://learn.microsoft.com/dotnet/csharp/tutorials/top-level-statements">頂層陳述式</a> (top-level statements)」，你不需要定義 <code>Main</code> 方法，可以直接在 <code>Program.cs</code> 檔案的最上層使用 <code>await</code>。（.NET 6+）</li>
-<li><strong>舊版 C#:</strong> 你需要手動將 <code>Main</code> 方法的簽章修改為 <code>public static async Task Main(string[] args)</code>。（備註：C# 7.1+ 才有支援 <code>async Main</code>）</li>
+<li><strong>自行宣告 <code>Main</code> 方法：</strong> 從 C# 7.1 起，可以宣告 <code>public static async Task Main(string[] args)</code> 並在其中使用 <code>await</code>；更早的語言版本不支援 <code>async Main</code>。</li>
 </ul>
 </blockquote>
 <section id="不要用-task.run-呼叫非同步-io-方法" class="level3">
@@ -542,7 +542,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="sec-task-lifecycle-and-status" class="level2">
 <h2 class="anchored" data-anchor-id="sec-task-lifecycle-and-status">Task 的生命週期與狀態</h2>
-<p>當我們透過 <code>Task.Run</code> 或其他方式取得一個 <code>Task</code> 物件後，就可以透過它的 <code>Status</code> 屬性，也就是 <code>TaskStatus</code> 列舉，來了解工作目前進行到哪裡。一個 <code>Task</code> 的典型生命週期，大致會出現以下幾種重要狀態：</p>
+<p>當我們透過 <code>Task.Run</code> 或其他方式取得一個 <code>Task</code> 物件後，就可以透過它的 <code>Status</code> 屬性，也就是 <code>TaskStatus</code> 列舉，來了解工作目前進行到哪裡。<code>Task</code> 可能處於下列重要狀態之一，但不是每個工作都會依序經歷所有狀態：</p>
 <ul>
 <li><code>Created</code>：工作已建立，但尚未被排程執行。</li>
 <li><code>WaitingForActivation</code>：工作正在等待被啟用。這在依賴基礎架構發出完成通知的非同步操作（如 <code>Task.Delay</code> 或 I/O 工作）中非常常見。</li>
@@ -679,7 +679,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <section id="結語" class="level2">
 <h2 class="anchored" data-anchor-id="結語">結語</h2>
 <p>本章先從傳統執行緒管理的挑戰談起，讓我們看見直接使用 <code>Thread</code> 和 <code>ThreadPool</code> 所帶來的複雜性與侷限。接著，我們引入了 <code>Task</code> 這個高階抽象，讓開發者能把注意力放回「工作本身」，而把底層執行緒管理交給 .NET 執行環境處理。</p>
-<p>讀完本章，你已經掌握了建立與管理非同步操作的基本工具，也知道如何使用 <code>Task.Run</code> 把 CPU 密集型工作交給背景執行緒處理。不過，本章範例中用到的 <code>task.Wait()</code> 和 <code>task.Result</code>，其實都會「阻塞」程式，這正是下一章要處理的問題。</p>
+<p>讀完本章，你已經掌握了建立與管理非同步操作的基本工具，也知道如何使用 <code>Task.Run</code> 把 CPU 密集型工作交給背景執行緒處理。不過，本章前面的範例若使用 <code>task.Wait()</code> 或 <code>task.Result</code>，仍會阻塞呼叫端執行緒，這正是下一章要處理的問題。</p>
 <div class="quarto-figure quarto-figure-center">
 <figure class="figure">
 <p><img src="images/decision-matrix-tw.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:90.0%"></p>

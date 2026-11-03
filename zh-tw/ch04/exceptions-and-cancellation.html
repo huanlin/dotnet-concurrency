@@ -298,7 +298,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     <div>
     <div class="quarto-title-meta-heading">更新日期</div>
     <div class="quarto-title-meta-contents">
-      <p class="date-modified">2026-09-11</p>
+      <p class="date-modified">2026-11-02</p>
     </div>
   </div>
     
@@ -369,7 +369,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb4-7"><a href="#cb4-7" aria-label="7"></a><span class="op">}</span></span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
 <p>正如先前所說，當一個 <code>Task</code> 發生錯誤卻沒有被等待時，例外就會一直「躲」在那個 <code>Task</code> 物件裡。雖然使用 discard 運算子 (<code>_</code>) 可以消除編譯器的「未等待」警告，但它<strong>無法</strong>解決例外被吞掉的根本問題。日後，當 Garbage Collector（GC）回收這個死掉的 <code>Task</code> 時，可能會觸發 <code>TaskScheduler.UnobservedTaskException</code> 事件，但在預設情況下，這不會導致程式崩潰，因此這類錯誤往往就變成了難以察覺的「靜默失敗」。</p>
 <p>換言之，「先啟動任務，稍後再 <code>await</code>」這種作法本身沒有問題；真正危險的是把 <code>Task</code> 直接丟掉不管。這會導致呼叫端再也無從得知該任務最後到底是成功、失敗，還是被取消。</p>
-<p>此外，還有一點需要特別釐清：這裡討論的靜默失敗，僅限於<strong>回傳 <code>Task</code> 或 <code>Task&lt;T&gt;</code> 的非同步方法</strong>。如果該非同步方法的回傳型別是 <code>async void</code>（例如常見的 UI 事件處理器），情況就完全不同了。在 <code>async void</code> 方法中發生的例外<strong>不會</strong>被包進任何 <code>Task</code> 裡。它會直接被拋給當時的 <code>SynchronizationContext</code>（如果有的話），或是拋到 <code>ThreadPool</code>。這通常會成為「未處理的例外」（unhandled exception），進而導致整支程式崩潰（crash）。因此，除了 UI 事件處理器等必要情境外，我們應該盡量避免使用 <code>async void</code>。</p>
+<p>此外，還有一點需要特別釐清：這裡討論的靜默失敗，僅限於<strong>回傳 <code>Task</code> 或 <code>Task&lt;T&gt;</code> 的非同步方法</strong>。如果它是 <code>async void</code> 方法（例如常見的 UI 事件處理器），情況就完全不同了。在 <code>async void</code> 方法中發生的例外<strong>不會</strong>被包進任何 <code>Task</code> 裡。例外會派送至方法啟動時捕捉的 <code>SynchronizationContext</code>；若當時沒有捕捉到 context，則會在 <code>ThreadPool</code> 上拋出。這通常會成為「未處理的例外」（unhandled exception），進而導致整支程式崩潰（crash）。因此，除了 UI 事件處理器等必要情境外，我們應該盡量避免使用 <code>async void</code>。</p>
 <blockquote class="blockquote">
 <p>關於 <code>SynchronizationContext</code> 的說明，請參閱第 3 章。</p>
 </blockquote>
@@ -402,7 +402,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <p>執行結果：</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode numberSource text number-lines code-with-copy"><code class="sourceCode"><span id="cb6-1"><a href="#cb6-1" aria-label="1"></a>捕捉到 AggregateException，真正的錯誤是：HttpRequestException</span></code></pre></div><button title="複製到剪貼簿" class="code-copy-button"><i class="bi"></i></button></div>
 <p>這裡故意使用同步阻塞的 <code>Wait()</code> 方法，就是為了示範這件事：出錯的 Task 在「非 <code>await</code>」的情境下，會把多個原始例外包裝成 <code>AggregateException</code>。然而在實務上，我們當然還是應該優先使用 <code>await</code>。</p>
-<p><code>Task.Wait()</code> 與 <code>.Result</code> 之所以會拋出 <code>AggregateException</code>，是因為它們延續了 Task Parallel Library（TPL）的同步等待語意；當任務出錯時，TPL 會將所有產生的例外包裝起來拋出。相對地，<code>await</code> 則採用了更符合開發者直覺的非同步例外傳遞機制，它會直接<strong>解開（unwrap）</strong> 這個包裝，並重新拋出其中的<strong>第一個</strong>原始例外。</p>
+<p>當工作因例外而失敗時，<code>Task.Wait()</code> 與 <code>.Result</code> 會將工作所記錄的例外包裝成 <code>AggregateException</code> 再拋出。相對地，<code>await</code> 會直接重新拋出工作所記錄的例外，讓我們可以依照原本的例外型別來捕捉與處理。如果工作記錄了多個例外，<code>await</code> 只會拋出其中一個（下一節會進一步說明這種情況）。</p>
 <p>這也正好解釋了，為什麼在本章最前面那個下載頁面的範例中，我們可以直接 <code>catch (HttpRequestException ex)</code>，而不是處理一整個 <code>AggregateException</code>。有了 <code>await</code> 的幫忙，例外處理的程式碼變得更加專注且簡潔。</p>
 <p>既然 <code>await</code> 這麼聰明，那我們是不是就不需要理會 <code>AggregateException</code> 了呢？其實不然。在某些進階情境下，它還是會派上用場。例如，當我們使用 <code>Task.WhenAll</code> 來等待多個可能同時失敗的任務時，就需要費點工夫來處理。</p>
 <section id="task.whenall-與多重例外" class="level3">
@@ -448,7 +448,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <p>這個範例在 <code>catch</code> 區塊中的 <code>foreach</code> 陳述式，使用了 null 寬容運算子（null-forgiving operator）<code>!</code>，用意是告訴編譯器：「這裡我確定不會是 null，不用出警告。」若想進一步了解 null 寬容運算子，可參考<a href="https://learn.microsoft.com/dotnet/csharp/language-reference/operators/null-forgiving">微軟文件</a>或 <a href="https://ippobooks.com/books/modern-csharp/">《現代 C#：AI 時代的開發者修煉》</a> 第 3 章：空值安全。</p>
 <blockquote class="blockquote">
 <p><strong>Tip</strong></p>
-<p>在防禦性程式設計中，如果你真的很在意多筆併發操作（例如多筆資料庫寫入）中「每一次」的失敗原因，建議不要只看 <code>await</code> 拋出的第一個例外。你可以像上面的範例一樣，把 <code>AggregateException</code> 裡面的所有 <code>InnerExceptions</code> 都記錄（log）下來，這樣就不會漏掉其他連帶的錯誤資訊了。</p>
+<p>在防禦性程式設計中，如果你真的很在意多筆併發操作（例如多筆資料庫寫入）中「每一次」的失敗原因，建議不要只看 <code>await</code> 拋出的單一例外。你可以像上面的範例一樣，把 <code>AggregateException</code> 裡面的所有 <code>InnerExceptions</code> 都記錄（log）下來，這樣就不會漏掉其他連帶的錯誤資訊了。</p>
 </blockquote>
 <p><strong>延伸閱讀：</strong> 微軟文件 <a href="https://learn.microsoft.com/dotnet/standard/asynchronous-programming-patterns/consuming-the-task-based-asynchronous-pattern">Consuming the Task-based Asynchronous Pattern</a> 有更完整的 <code>Task.WhenAll</code>、例外聚合與 <code>await</code> 行為說明。</p>
 </section>
@@ -612,7 +612,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <blockquote class="blockquote">
 <p><strong>Important: 註冊回呼的記憶體洩漏陷阱</strong></p>
 <p>這裡有個容易被忽略的細節：如果傳入的 <code>CancellationToken</code> 是來自一個<strong>長壽命（long-lived）</strong> 的來源（例如 ASP.NET Core 的 <code>ApplicationStopping</code>，或是存活於整個應用程式生命週期的全域 CTS），而我們在每個短暫的操作中呼叫 <code>token.Register(...)</code> 卻<strong>沒有把它 <code>Dispose</code> 掉</strong>，會發生什麼事呢？</p>
-<p>答案是：你的 callback 委派（以及它所參照到的變數與物件）會被那個長壽命的 CTS 持續保留。久而久之，這就會造成記憶體洩漏（memory leak）。所以，請務必養成好習慣，像範例中那樣使用 <code>using</code> 區塊，或是明確呼叫 <code>.Dispose()</code> 來註銷（unregister）回呼。</p>
+<p>答案是：你的 callback 委派（以及它所參照到的變數與物件）會被那個長壽命的 CTS 持續保留。久而久之，這就會造成記憶體洩漏（memory leak）。所以，請務必養成好習慣，像範例中那樣使用 <code>using</code> 宣告，或改用 <code>using</code> 區塊，也可以明確呼叫 <code>.Dispose()</code> 來註銷（unregister）回呼。</p>
 </blockquote>
 <p><strong>延伸閱讀：</strong> 微軟文件 <a href="https://learn.microsoft.com/dotnet/standard/threading/cancellation-in-managed-threads">Cancellation in Managed Threads</a> 整理了 <code>CancellationToken</code>、<code>Register</code>、linked token，以及取消回呼與 <code>Dispose</code> 的注意事項。</p>
 </section>
@@ -626,7 +626,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="sec-implementing-timeouts" class="level2">
 <h2 class="anchored" data-anchor-id="sec-implementing-timeouts">實作逾時機制</h2>
-<p>學會這套取消模式後，實作「逾時（timeout）」就很自然了。所謂的「逾時」，本質上只是「當指定的時間一到，便自動發出取消請求」。</p>
+<p>學會這套取消模式後，就能用它實作逾時：當指定時間到達時，自動發出取消請求。不過，這只是以取消實作逾時的一種方式；其他逾時 API 可能只停止等待，而不取消底層作業。</p>
 <p><code>CancellationTokenSource</code> 的建構函式提供了一個方便的多載版本。你只要在建立它時傳入一個時間長度，它就會在該段時間過後，自動幫你呼叫 <code>Cancel()</code>。</p>
 <p>先來看一個簡單的範例：</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb18"><pre class="sourceCode numberSource csharp number-lines code-with-copy"><code class="sourceCode cs"><span id="cb18-1"><a href="#cb18-1" aria-label="1"></a><span class="co">// 建立一個 3 秒後會自動取消的 CTS</span></span>
